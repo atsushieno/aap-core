@@ -930,6 +930,29 @@ void sharedTransportNegotiation() {
     xs::AAPXSServiceDispatcher incomplete(registry);
     incomplete.setupInstances(nullptr, assign, nullptr, nullptr, nullptr);
     check(!(incomplete.getTransportCapabilities() & AAPXS_TRANSPORT_DIRECTIONAL), "truncated transport cannot select out-of-bounds views");
+
+    std::vector<AAPXSDefinition> previousExtensions;
+    for (auto& definition : *registry)
+        if (definition.uri && strcmp(definition.uri, AAP_LOGGING_EXTENSION_URI))
+            previousExtensions.push_back(definition);
+    xs::AAPXSDefinitionRegistry previousRegistry(std::make_unique<xs::UridMapping>(), previousExtensions);
+    mappings.clear();
+    xs::AAPXSClientDispatcher previousClient(&previousRegistry);
+    check(previousClient.setupInstances(nullptr, [&](const char* key, auto* context) {
+        auto& storage = mappings[key];
+        storage.resize(context->data_capacity);
+        context->data = storage.data();
+        return true;
+    }, nullptr, nullptr, nullptr), "host setup without logging");
+    xs::AAPXSServiceDispatcher newerService(registry);
+    check(newerService.setupInstances(nullptr, assign, nullptr, nullptr, nullptr), "service setup with logging");
+    previousClient.refreshTransport();
+    check(previousClient.getTransportCapabilities() == AAPXS_TRANSPORT_SUPPORTED,
+          "a host without logging keeps directional transport for its existing extensions");
+    auto* loggingDefinition = registry->getByUri(AAP_LOGGING_EXTENSION_URI);
+    auto* loggingService = newerService.getHostAAPXSByUri(AAP_LOGGING_EXTENSION_URI);
+    auto proxy = loggingDefinition->get_host_extension_proxy(loggingDefinition, loggingService, loggingService->serialization);
+    check(!proxy.as_host_extension, "a host without a logging buffer does not expose a logging proxy");
 }
 void remoteProcessing() {
     FixtureInfo descriptor;

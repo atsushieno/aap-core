@@ -82,6 +82,72 @@ void standardOwnership() {
         check(a.aapxs_context == i->aapxs_context, "processing lookup has no lazy creation");
     }
 }
+void loggingForwarding() {
+    auto* registry = AAPXSDefinitionRegistry::getStandardExtensions();
+    auto* definition = registry->getByUri(AAP_LOGGING_EXTENSION_URI);
+    check(definition && definition->get_host_extension_proxy && !definition->get_plugin_extension_proxy,
+          "logging is registered as a host-only extension");
+    check(registry->getUridMapping()->getUrid(AAP_LOGGING_EXTENSION_URI) >
+          registry->getUridMapping()->getUrid(AAP_LATENCY_EXTENSION_URI), "logging preserves existing URIDs");
+
+    struct Fixture {
+        std::vector<AAPXSRequestContext> requests;
+        std::vector<std::pair<aap_log_severity, std::string>> messages;
+        uint32_t requestId{};
+    } fixture;
+    AAPXSSerializationContext shared{nullptr, 0, LOGGING_SHARED_MEMORY_SIZE};
+    AAPXSInitiatorInstance initiator{nullptr, &fixture, &shared, 1,
+        [](auto* instance) { return ++static_cast<Fixture*>(instance->host_context)->requestId; },
+        [](auto* instance, auto* request) {
+            static_cast<Fixture*>(instance->host_context)->requests.push_back(*request);
+            return true;
+        }};
+    check(definition->initialize_initiator_instance(definition, &initiator, true), "logging proxy initialized");
+    auto proxy = definition->get_host_extension_proxy(definition, &initiator, &shared);
+    auto* logging = static_cast<aap_logging_host_extension_t*>(proxy.as_host_extension(&proxy));
+    check(logging && logging->aapxs_context == initiator.aapxs_context, "logging proxy reuses the owned context");
+
+    aap_logging_host_extension_t receiver{&fixture, [](auto* extension, auto*, auto severity, const char* message) {
+        static_cast<Fixture*>(extension->aapxs_context)->messages.emplace_back(severity, message);
+    }};
+    AndroidAudioPluginHost host{&receiver, [](auto* host, const char* uri) -> void* {
+        return !strcmp(uri, AAP_LOGGING_EXTENSION_URI) ? host->context : nullptr;
+    }, nullptr};
+    AAPXSRecipientInstance recipient{nullptr, nullptr, &shared, [](auto*, auto* request) {
+        check(request->serialization->data_size == 0, "logging replies have no payload");
+    }};
+    char message[] = "buffer = 100%";
+    logging->log(logging, nullptr, AAP_LOG_WARN, message);
+    message[0] = 'B';
+    std::string longMessage(LOGGING_SHARED_MEMORY_SIZE, 'x');
+    logging->log(logging, nullptr, AAP_LOG_INFO, longMessage.c_str());
+    logging->log(logging, nullptr, AAP_LOG_INFO, nullptr);
+    {
+        aap::RealtimeScope realtime;
+        logging->log(logging, nullptr, AAP_LOG_DEBUG, "from process");
+    }
+    check(fixture.requests.size() == 2, "only valid non-realtime calls send requests");
+    for (auto& request : fixture.requests) {
+        check(request.opcode == OPCODE_LOG && !strcmp(request.uri, AAP_LOGGING_EXTENSION_URI), "logging route");
+        definition->process_incoming_host_aapxs_request(definition, &recipient, &host, &request);
+        definition->process_incoming_host_aapxs_reply(definition, &initiator, &host, &request);
+    }
+    check(fixture.messages.size() == 2 && fixture.messages[0].first == AAP_LOG_WARN &&
+          fixture.messages[0].second == "buffer = 100%", "logging forwards a private copy and preserves severity");
+    check(fixture.messages[1].first == AAP_LOG_INFO &&
+          fixture.messages[1].second == longMessage.substr(0, LOGGING_SHARED_MEMORY_SIZE - sizeof(int32_t) - 1),
+          "oversized messages are truncated and terminated");
+
+    char malformed[sizeof(int32_t) + 1];
+    int32_t severity = AAP_LOG_ERROR;
+    memcpy(malformed, &severity, sizeof(severity));
+    malformed[sizeof(severity)] = 'x';
+    AAPXSSerializationContext data{malformed, sizeof(malformed), sizeof(malformed)};
+    AAPXSRequestContext request{nullptr, nullptr, &data, 1, AAP_LOGGING_EXTENSION_URI, 0, OPCODE_LOG};
+    definition->process_incoming_host_aapxs_request(definition, &recipient, &host, &request);
+    check(fixture.messages.size() == 2, "unterminated payload is ignored");
+    definition->release_initiator_instance(definition, &initiator, true);
+}
 void publicAbortService() {
     uint8_t bytes[16]{}; AAPXSSerializationContext data{bytes, 0, sizeof(bytes)};
     auto registry = std::make_shared<AsyncAbortRegistry>();
@@ -116,4 +182,4 @@ void publicAbortService() {
     check(!client && calls == 2, "reentrant destruction completes all calls without accessing a dead client");
     requests.back().callback(requests.back().callback_user_data, nullptr); // release detached late context
 }
-int main() { rolesAndFailure(); standardOwnership(); publicAbortService(); puts("PASS: eager contexts, role-aware cleanup, extension ownership and public cancellation lifecycle"); }
+int main() { rolesAndFailure(); standardOwnership(); loggingForwarding(); publicAbortService(); puts("PASS: eager contexts, role-aware cleanup, extension ownership and public cancellation lifecycle"); }

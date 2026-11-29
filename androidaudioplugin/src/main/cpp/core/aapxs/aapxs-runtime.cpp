@@ -185,8 +185,11 @@ bool aap::xs::AAPXSServiceDispatcher::setupInstances(void* hostContext,
         extensionBufferAssigner(f.uri, serialization.get());
         auto hostUri = internal::aapxsHostDirectionUri(f.uri);
         extensionBufferAssigner(hostUri.c_str(), hostSerialization.get());
-        shared_transport->add(serialization.get(), hostSerialization.get(), f.data_capacity,
-                serialization->data, serialization->data_capacity, hostSerialization->data, hostSerialization->data_capacity);
+        // An older host may omit a newer extension entirely. Only an incomplete mapping for
+        // an extension it offered should disable directional transport for the whole instance.
+        if (serialization->data_capacity || hostSerialization->data_capacity)
+            shared_transport->add(serialization.get(), hostSerialization.get(), f.data_capacity,
+                    serialization->data, serialization->data_capacity, hostSerialization->data, hostSerialization->data_capacity);
         // host extensions
         addInitiator(populateAAPXSInitiatorInstance(hostContext, hostSerialization.get(), urid, sendAAPXSRequest, initiatorGetNewRequestId), f.uri);
         // plugin extensions

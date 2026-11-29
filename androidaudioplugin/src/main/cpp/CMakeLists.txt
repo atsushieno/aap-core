@@ -33,6 +33,7 @@ set (androidaudioplugin_SOURCES
 	"core/aapxs/state-aapxs.cpp"
 	"core/aapxs/tail-aapxs.cpp"
 	"core/aapxs/latency-aapxs.cpp"
+	"core/aapxs/logging-aapxs.cpp"
 	"core/aapxs/standard-extensions.cpp"
 	"core/aapxs/typed-aapxs.cpp"
 	"core/aapxs/urid-aapxs.cpp"

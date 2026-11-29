@@ -16,6 +16,7 @@
 #include "offline-rendering-aapxs.h"
 #include "tail-aapxs.h"
 #include "latency-aapxs.h"
+#include "logging-aapxs.h"
 
 namespace aap::xs {
     class StandardExtensions {
@@ -417,6 +418,9 @@ namespace aap::xs {
         // Latency
         virtual void notifyLatencyChanged() = 0;
 
+        // Logging
+        virtual void log(aap_log_severity severity, const char* message) = 0;
+
         // State
 
         // GUI
@@ -429,6 +433,7 @@ namespace aap::xs {
         aap_presets_host_extension_t* presets;
         aap_tail_host_extension_t* tail;
         aap_latency_host_extension_t* latency;
+        aap_logging_host_extension_t* logging;
 
     public:
         ClientStandardHostExtensions(AndroidAudioPluginHost* host) : host(host) {
@@ -436,6 +441,7 @@ namespace aap::xs {
             presets = (aap_presets_host_extension_t*) host->get_extension(host, AAP_PRESETS_EXTENSION_URI);
             tail = (aap_tail_host_extension_t*) host->get_extension(host, AAP_TAIL_EXTENSION_URI);
             latency = (aap_latency_host_extension_t*) host->get_extension(host, AAP_LATENCY_EXTENSION_URI);
+            logging = (aap_logging_host_extension_t*) host->get_extension(host, AAP_LOGGING_EXTENSION_URI);
         }
 
         // MIDI
@@ -453,6 +459,12 @@ namespace aap::xs {
         // Latency
         void notifyLatencyChanged() override { if (latency && latency->notify_latency_changed) latency->notify_latency_changed(latency, host); }
 
+        // Logging
+        void log(aap_log_severity severity, const char* message) override {
+            if (!RealtimeScope::isActive() && message && logging && logging->log)
+                logging->log(logging, host, severity, message);
+        }
+
         // State
 
         // GUI
@@ -466,6 +478,7 @@ namespace aap::xs {
         GuiServiceAAPXS gui;
         TailServiceAAPXS tail;
         LatencyServiceAAPXS latency;
+        LoggingServiceAAPXS* logging{nullptr};
 
     public:
         ServiceStandardHostExtensions(AAPXSServiceDispatcher* dispatcher, AAPXSSerializationContext* serialization) :
@@ -476,6 +489,8 @@ namespace aap::xs {
                 gui(dispatcher->getHostAAPXSByUri(AAP_GUI_EXTENSION_URI), serialization),
                 tail(dispatcher->getHostAAPXSByUri(AAP_TAIL_EXTENSION_URI), serialization),
                 latency(dispatcher->getHostAAPXSByUri(AAP_LATENCY_EXTENSION_URI), serialization) {
+            if (auto* instance = dispatcher->getHostAAPXSByUri(AAP_LOGGING_EXTENSION_URI))
+                logging = dynamic_cast<LoggingServiceAAPXS*>(static_cast<TypedAAPXS*>(instance->typed_client));
         }
 
         // MIDI
@@ -492,6 +507,11 @@ namespace aap::xs {
 
         // Latency
         void notifyLatencyChanged() override { latency.notifyLatencyChanged(); }
+
+        // Logging
+        void log(aap_log_severity severity, const char* message) override {
+            if (logging) logging->log(severity, message);
+        }
 
         // State
 

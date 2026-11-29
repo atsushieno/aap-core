@@ -2,6 +2,7 @@
 #include <jni.h>
 #include <android/log.h>
 #include <android/sharedmem_jni.h>
+#include <atomic>
 #include <cstdlib>
 #include <limits>
 #include <map>
@@ -15,6 +16,7 @@
 #include "aap/core/host/audio-plugin-host.h"
 #include "aap/core/host/android/audio-plugin-host-android.h"
 #include "aap/core/android/android-application-context.h"
+#include "aap/ext/logging.h"
 #include "AudioPluginInterfaceImpl.h"
 #include "audio-plugin-host-android-internal.h"
 #include "../core/hosting/plugin-service-list.h"
@@ -186,6 +188,42 @@ Java_org_androidaudioplugin_AudioPluginNatives_closeSharedMemoryFD(JNIEnv *env, 
 // plugin packages were changed (see InstalledPluginsMonitor).
 aap::PluginListSnapshot cached_plugin_list{};
 
+namespace {
+std::atomic<bool> plugin_logging_to_logcat{false};
+
+aap_logging_host_extension_t logcat_plugin_logging{
+    nullptr,
+    [](aap_logging_host_extension_t*, AndroidAudioPluginHost*, aap_log_severity severity, const char* message) {
+        __android_log_write(static_cast<int>(severity), "AAP.PluginLog", message);
+    }};
+
+aap::xs::AAPXSDefinitionRegistry* getLogcatExtensionRegistry() {
+    static aap::xs::AAPXSDefinitionRegistry registry = [] {
+        std::vector<AAPXSDefinition> definitions;
+        for (auto definition : *aap::xs::AAPXSDefinitionRegistry::getStandardExtensions()) {
+            if (!definition.uri)
+                continue;
+            if (!strcmp(definition.uri, AAP_LOGGING_EXTENSION_URI)) {
+                definition.get_host_extension_receiver = [](AAPXSDefinition*, AAPXSRecipientInstance*, AndroidAudioPluginHost*) {
+                    return AAPXSExtensionHostReceiver{&logcat_plugin_logging, [](AAPXSExtensionHostReceiver* receiver) {
+                        return receiver->aapxs_context;
+                    }};
+                };
+            }
+            definitions.push_back(definition);
+        }
+        return aap::xs::AAPXSDefinitionRegistry(std::make_unique<aap::xs::UridMapping>(), std::move(definitions));
+    }();
+    return &registry;
+}
+}
+
+extern "C"
+JNIEXPORT void JNICALL
+Java_org_androidaudioplugin_AudioPluginNatives_enablePluginLoggingToLogcat(JNIEnv*, jclass) {
+    plugin_logging_to_logcat.store(true, std::memory_order_relaxed);
+}
+
 extern "C"
 JNIEXPORT void JNICALL
 Java_org_androidaudioplugin_hosting_InstalledPluginsMonitor_notifyInstalledPluginsChanged(JNIEnv *env, jclass clazz) {
@@ -201,7 +239,8 @@ Java_org_androidaudioplugin_hosting_NativePluginClient_newInstance(JNIEnv *env, 
         AAP_ASSERT_FALSE;
         return -1;
     }
-	return (jlong) (void*) new aap::PluginClient(connections, &cached_plugin_list);
+    auto* registry = plugin_logging_to_logcat.load(std::memory_order_relaxed) ? getLogcatExtensionRegistry() : nullptr;
+	return (jlong) (void*) new aap::PluginClient(connections, &cached_plugin_list, registry);
 }
 
 extern "C"

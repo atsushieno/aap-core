@@ -15,6 +15,9 @@ internal class AudioPluginNatives
         external fun initializeAAPJni(applicationContext: Context)
 
         @JvmStatic
+        external fun enablePluginLoggingToLogcat()
+
+        @JvmStatic
         external fun createBinderForService() : IBinder
 
         @JvmStatic

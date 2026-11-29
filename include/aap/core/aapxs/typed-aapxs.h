@@ -367,8 +367,11 @@ namespace aap::xs {
     template<class Client, class Service = void>
     bool initializeTypedAAPXSInitiator(AAPXSDefinition*, AAPXSInitiatorInstance* instance, bool host) {
         TypedAAPXS* client = nullptr;
-        if (!host) client = new Client(instance, instance->serialization);
-        else if constexpr (!std::is_void_v<Service>) client = new Service(instance, instance->serialization);
+        if (host) {
+            if constexpr (!std::is_void_v<Service>) client = new Service(instance, instance->serialization);
+        } else {
+            if constexpr (!std::is_void_v<Client>) client = new Client(instance, instance->serialization);
+        }
         instance->aapxs_context = client;
         instance->typed_client = client;
         return true;

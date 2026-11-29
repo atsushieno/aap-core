@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.util.Log
 import kotlinx.coroutines.runBlocking
 import org.androidaudioplugin.AudioPluginException
+import org.androidaudioplugin.AudioPluginNatives
 import org.androidaudioplugin.AudioPluginService
 import org.androidaudioplugin.ExtensionInformation
 import org.androidaudioplugin.ParameterInformation
@@ -38,6 +39,10 @@ object AudioPluginHostHelper {
     const val AAP_METADATA_EXT_PARAMETERS_NS = "urn://androidaudioplugin.org/extensions/parameters"
     const val AAP_METADATA_PORT_PROPERTIES_NS = "urn:org.androidaudioplugin.port"
     const val AAP_METADATA_EXT_GUI_NS = "urn://androidaudioplugin.org/extensions/gui"
+
+    /** Send plugin log messages from subsequently created Android host clients to logcat. */
+    @JvmStatic
+    fun enablePluginLoggingToLogcat() = AudioPluginNatives.enablePluginLoggingToLogcat()
 
     private fun logMetadataError(error: AAPMetadataException) {
         Log.w("AudioPluginHostHelper", error.toString())

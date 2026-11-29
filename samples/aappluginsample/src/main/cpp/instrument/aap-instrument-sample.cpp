@@ -1,9 +1,11 @@
 
 #include <aap/android-audio-plugin.h>
+#include <cstdio>
 #include <cstring>
 #include <string>
 #include <math.h>
 #include <aap/core/local_logging.h>
+#include <aap/ext/logging.h>
 #include <aap/ext/presets.h>
 #include <aap/ext/state.h>
 #include <aap/ext/midi.h>
@@ -216,23 +218,27 @@ void sample_plugin_prepare(AndroidAudioPlugin *plugin, int32_t sampleRate, aap_b
         ayumi_set_volume(handle->impl, i, handle->volume); // FIXME: max = 14?? 15 doesn't work
     }
 
-    aap_plugin_info_t info;
+    aap_plugin_info_t info{};
     if (plugin->get_plugin_info) {
         info = plugin->get_plugin_info(plugin);
     } else {
         auto pluginInfoExt = (aap_host_plugin_info_extension_t*) host.get_extension(&host, AAP_PLUGIN_INFO_EXTENSION_URI);
-        if (pluginInfoExt != nullptr)
+        if (pluginInfoExt && pluginInfoExt->get)
             info = pluginInfoExt->get(pluginInfoExt, &host, context->plugin_id.c_str());
     }
-    if (info.plugin_id != nullptr) {
-        aap::a_log_f(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "plugin-info test: displayName: %s", info.display_name(&info));
+    auto* logging = static_cast<aap_logging_host_extension_t*>(host.get_extension(&host, AAP_LOGGING_EXTENSION_URI));
+    if (logging && logging->log && info.plugin_id) {
+        char message[AAP_MAX_EXTENSION_DATA_SIZE];
+        std::snprintf(message, sizeof(message), "plugin-info test: displayName: %s", info.display_name(&info));
+        logging->log(logging, &host, AAP_LOG_INFO, message);
         for (uint32_t i = 0; i < info.get_port_count(&info); i++) {
             auto port = info.get_port(&info, i);
-            aap::a_log_f(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "  plugin-info test: port %d: %s %s %s",
-                         port.index(&port),
-                         port.content_type(&port) == AAP_CONTENT_TYPE_AUDIO ? "AUDIO" : port.content_type(&port) == AAP_CONTENT_TYPE_MIDI2 ? "MIDI2" : "Other",
-                         port.direction(&port) == AAP_PORT_DIRECTION_INPUT ? "IN" : "OUT",
-                         port.name(&port));
+            std::snprintf(message, sizeof(message), "  plugin-info test: port %u: %s %s %s",
+                          port.index(&port),
+                          port.content_type(&port) == AAP_CONTENT_TYPE_AUDIO ? "AUDIO" : port.content_type(&port) == AAP_CONTENT_TYPE_MIDI2 ? "MIDI2" : "Other",
+                          port.direction(&port) == AAP_PORT_DIRECTION_INPUT ? "IN" : "OUT",
+                          port.name(&port));
+            logging->log(logging, &host, AAP_LOG_INFO, message);
         }
     }
 
@@ -622,26 +628,26 @@ aap_presets_extension_t presets_extension{nullptr,
                                           sample_plugin_set_preset_index};
 
 int32_t sample_plugin_gui_create(aap_gui_extension_t* ext, AndroidAudioPlugin* plugin, const char* pluginId, int32_t instanceId, void* audioPluginView) {
-    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "!!!!! GUI CREATE !!!");
+    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "GUI created");
     return 1;
 }
 
 int32_t sample_plugin_gui_show(aap_gui_extension_t* ext, AndroidAudioPlugin* plugin, int32_t guiInstanceId) {
-    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "!!!!! GUI SHOW !!!");
+    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "GUI shown");
     return AAP_GUI_RESULT_OK;
 }
 
 void sample_plugin_gui_hide(aap_gui_extension_t* ext, AndroidAudioPlugin* plugin, int32_t guiInstanceId) {
-    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "!!!!! GUI HIDE !!!");
+    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "GUI hidden");
 }
 
 int32_t sample_plugin_gui_resize(aap_gui_extension_t* ext, AndroidAudioPlugin* plugin, int32_t guiInstanceId, int32_t width, int32_t height) {
-    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "!!!!! GUI RESIZE !!!");
+    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "GUI resized");
     return AAP_GUI_RESULT_OK;
 }
 
 void sample_plugin_gui_destroy(aap_gui_extension_t* ext, AndroidAudioPlugin* plugin, int32_t guiInstanceId) {
-    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "!!!!! GUI DESTROY !!!");
+    aap::a_log(AAP_LOG_LEVEL_INFO, AAP_APP_LOG_TAG, "GUI destroyed");
 }
 
 aap_gui_extension_t gui_extension{nullptr,

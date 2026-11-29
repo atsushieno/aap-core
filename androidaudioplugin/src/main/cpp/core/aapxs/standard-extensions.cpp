@@ -11,6 +11,7 @@ aap::xs::AAPXSDefinition_Buses buses;
 aap::xs::AAPXSDefinition_OfflineRendering offline_rendering;
 aap::xs::AAPXSDefinition_Tail tail;
 aap::xs::AAPXSDefinition_Latency latency;
+aap::xs::AAPXSDefinition_Logging logging;
 
 aap::xs::AAPXSDefinitionRegistry::AAPXSDefinitionRegistry(
         std::unique_ptr<UridMapping> mapping,
@@ -33,7 +34,8 @@ aap::xs::AAPXSDefinitionRegistry standard_extensions{std::make_unique<aap::xs::U
     buses.asPublic(),
     offline_rendering.asPublic(),
     tail.asPublic(),
-    latency.asPublic()
+    latency.asPublic(),
+    logging.asPublic()
 })};
 
 aap::xs::AAPXSDefinitionRegistry *aap::xs::AAPXSDefinitionRegistry::getStandardExtensions() {
