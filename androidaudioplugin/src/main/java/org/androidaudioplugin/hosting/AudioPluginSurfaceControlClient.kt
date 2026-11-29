@@ -36,6 +36,7 @@ import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -242,7 +243,9 @@ class AudioPluginSurfaceControlClient(private val context: Context) : AutoClosea
         // This needs to be handled after layoutParams is initialized.
         context.mainLooper.queue.addIdleHandler(handler)
 
-        connectUIBindService(pluginPackageName)
+        withContext(Dispatchers.Main.immediate) {
+            connectUIBindService(pluginPackageName)
+        }
 
         var messageSender: (() -> Boolean)? = null
         messageSender = {
@@ -254,7 +257,7 @@ class AudioPluginSurfaceControlClient(private val context: Context) : AutoClosea
             }
             false
         }
-        context.mainLooper.queue.addIdleHandler (messageSender)
+        context.mainLooper.queue.addIdleHandler(messageSender)
     }
 
     @RequiresApi(Build.VERSION_CODES.R)
@@ -295,11 +298,11 @@ class AudioPluginSurfaceControlClient(private val context: Context) : AutoClosea
     @WorkerThread
     @RequiresApi(Build.VERSION_CODES.R)
     suspend fun connectUINoHandler(pluginPackageName: String, pluginId: String, instanceId: Int, width: Int, height: Int) {
-        connectUIPrepareLayout(width, height)
-
-        connectUIBindService(pluginPackageName)
-
-        connectUISendMessage(pluginId, instanceId, width, height)
+        withContext(Dispatchers.Main.immediate) {
+            connectUIPrepareLayout(width, height)
+            connectUIBindService(pluginPackageName)
+            connectUISendMessage(pluginId, instanceId, width, height)
+        }
     }
 
         private fun connectUIPrepareLayout(width: Int, height: Int) {

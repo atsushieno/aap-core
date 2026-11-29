@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.coroutines.core) {
         exclude(group = "org.jetbrains.kotlin", module = "kotlin-stdlib-jdk8")
     }
+    implementation(libs.coroutines.android)
     implementation (libs.lifecycle.service)
     implementation (libs.startup.runtime)
     implementation(libs.accompanist.permissions)
