@@ -1,7 +1,7 @@
 #ifndef AAP_CORE_AUDIO_PLUGIN_HOST_INTERNALS_H
 #define AAP_CORE_AUDIO_PLUGIN_HOST_INTERNALS_H
 
-#include "aap/unstable/logging.h"
+#include "aap/core/local_logging.h"
 
 #if ANDROID
 AndroidAudioPluginFactory *GetAndroidAudioPluginFactoryClientBridge(aap::PluginClient *client);

@@ -1,5 +1,5 @@
 #include "AAPMidiProcessor_android.h"
-#include "aap/unstable/logging.h"
+#include "aap/core/local_logging.h"
 
 namespace aap::midi {
 oboe::DataCallbackResult AAPMidiProcessorOboePAL::onAudioReady(

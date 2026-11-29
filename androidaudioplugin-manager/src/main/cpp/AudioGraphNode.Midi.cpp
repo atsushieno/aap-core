@@ -1,5 +1,5 @@
 #include "AudioGraph.h"
-#include <aap/unstable/logging.h>
+#include <aap/core/local_logging.h>
 
 #define LOG_TAG "AAP.AudioGraph.Midi"
 

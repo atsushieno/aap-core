@@ -7,7 +7,7 @@
 #include <oboe/Oboe.h>
 #include "AAPMidiProcessor.h"
 #include <aap/core/host/android/audio-plugin-host-android.h>
-#include <aap/unstable/logging.h>
+#include <aap/core/local_logging.h>
 
 namespace aap::midi {
 

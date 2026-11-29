@@ -3,7 +3,7 @@
 #include <cstring>
 #include <string>
 #include <math.h>
-#include <aap/unstable/logging.h>
+#include <aap/core/local_logging.h>
 #include <aap/ext/presets.h>
 #include <aap/ext/state.h>
 #include <aap/ext/midi.h>

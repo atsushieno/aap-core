@@ -7,7 +7,7 @@
 #include "aap/core/aap_midi2_helper.h"
 #include "aap/ext/midi.h"
 #include "aap/unstable/utility.h"
-#include "aap/unstable/logging.h"
+#include "aap/core/local_logging.h"
 #include "../include_cmidi2.h"
 
 #define LOG_TAG "AAP.XS"

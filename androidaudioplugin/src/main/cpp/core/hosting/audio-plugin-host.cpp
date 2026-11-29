@@ -8,7 +8,7 @@
 #include <sys/mman.h>
 #include <vector>
 #include "aap/core/host/audio-plugin-host.h"
-#include "aap/unstable/logging.h"
+#include "aap/core/local_logging.h"
 #include "aap/core/host/shared-memory-store.h"
 #include "plugin-service-list.h"
 #include "audio-plugin-host-internals.h"

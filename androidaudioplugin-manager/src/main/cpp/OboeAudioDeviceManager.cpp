@@ -3,7 +3,7 @@
 #include <choc/audio/choc_SampleBuffers.h>
 #include <choc/containers/choc_VariableSizeFIFO.h>
 #if ANDROID
-#include <aap/unstable/logging.h>
+#include <aap/core/local_logging.h>
 #include <android/trace.h>
 #endif
 

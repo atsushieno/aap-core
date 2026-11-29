@@ -11,7 +11,7 @@
 #include "aap/android-audio-plugin.h"
 #include "aap/core/host/android/audio-plugin-host-android.h"
 #include "aap/core/aapxs/extension-service.h"
-#include "aap/unstable/logging.h"
+#include "aap/core/local_logging.h"
 #include "AudioPluginInterfaceImpl.h"
 #include "../core/hosting/audio-plugin-host-internals.h"
 #include "audio-plugin-host-android-internal.h"

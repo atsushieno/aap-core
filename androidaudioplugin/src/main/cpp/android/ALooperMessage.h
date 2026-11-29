@@ -6,7 +6,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <android/looper.h>
-#include <aap/unstable/logging.h>
+#include "aap/core/local_logging.h"
 #include <pthread.h>
 #include <memory>
 #include <functional>

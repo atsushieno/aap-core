@@ -4,7 +4,7 @@
 #include <aap/ext/midi.h>
 #include <aap/ext/parameters.h>
 #include <aap/ext/buses.h>
-#include <aap/unstable/logging.h>
+#include <aap/core/local_logging.h>
 #include <cassert>
 #include <cstring>
 #include "cmidi2.h"

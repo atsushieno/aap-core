@@ -1,6 +1,6 @@
 #include "aap/core/android/android-application-context.h"
 #include "ALooperMessage.h"
-#include <aap/unstable/logging.h>
+#include "aap/core/local_logging.h"
 #include <atomic>
 #include <condition_variable>
 #include <mutex>

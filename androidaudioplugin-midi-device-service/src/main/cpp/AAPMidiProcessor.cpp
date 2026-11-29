@@ -1,6 +1,6 @@
 #include <sys/mman.h>
 #include <mutex>
-#include "aap/unstable/logging.h"
+#include "aap/core/local_logging.h"
 #include "aap/ext/midi.h"
 #include "AAPMidiProcessor.h"
 #include <umppi/umppi.hpp>
