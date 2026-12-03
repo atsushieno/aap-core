@@ -90,6 +90,10 @@ object AudioPluginHostHelper {
                         uiWeb,
                         isOutProcess,
                     )
+                    currentPlugin.iconFileName = xp.getAttributeValue(null, "icon")?.takeIf { name ->
+                        name.isNotBlank() && name != "." && name != ".." &&
+                            '/' !in name && '\\' !in name && ':' !in name
+                    }
                     aapServiceInfo.plugins.add(currentPlugin)
                 } else if (xp.name == "extensions" && (xp.namespace == "" || xp.namespace == AAP_METADATA_CORE_NS)) {
                     if (currentPlugin != null) {

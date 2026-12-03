@@ -69,6 +69,7 @@ Here is the XML content details:
 - `<plugin>` element
   - `developer` attribute: name of the plugin developer (person, team, company, etc.).
   - `name` attribute: the display name of the plugin.
+  - `icon` is an optional image filename at the root of the plugin's assets, such as `instrument.png`. The Android plugin list uses the package icon when it cannot load an image.
   - `unique-id` attribute: unique ID like `urn:org.androidaudioplugin/samples/aapbarebonepluginsample/TestFilter` .
   - `version` attribute: version ID of the plugin like `1.0`.
   - `category` attribute: category of the plugin. (Currently we expect `Instrument` or `Effect` but maybe this is going to be unnecessary.)

@@ -43,6 +43,9 @@ class PluginInformation(
      */
     var packageLastUpdateTime: Long = 0
 
+    /** Optional icon filename relative to the root of the plugin's assets. */
+    var iconFileName: String? = null
+
     var extensions = mutableListOf<ExtensionInformation>()
 
     var parameters = mutableListOf<ParameterInformation>()

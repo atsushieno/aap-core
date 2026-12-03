@@ -1,5 +1,7 @@
 package org.androidaudioplugin.ui.compose.app
 
+import android.content.pm.PackageManager
+import android.graphics.drawable.Drawable
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
@@ -32,8 +34,20 @@ import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberPermissionState
+import java.io.IOException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+
+private fun loadIconAsset(packageManager: PackageManager, packageName: String, fileName: String): Drawable? {
+    return try {
+        val assets = packageManager.getResourcesForApplication(packageName).assets
+        assets.open(fileName).use { Drawable.createFromStream(it, fileName) }
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
+    } catch (_: IOException) {
+        null
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
 @Composable
@@ -108,7 +122,11 @@ fun PluginList(context: PluginManagerScope,
                     .then(Modifier.clickable { onSelectItem(plugin.pluginId!!) })
             ) {
                 val small = TextStyle(fontSize = 12.sp)
-                val icon = context.context.packageManager.getApplicationIcon(plugin.packageName)
+                val icon = remember(plugin.packageName, plugin.iconFileName, plugin.packageLastUpdateTime) {
+                    val packageManager = context.context.packageManager
+                    plugin.iconFileName?.let { loadIconAsset(packageManager, plugin.packageName, it) }
+                        ?: packageManager.getApplicationIcon(plugin.packageName)
+                }
                 Image(
                     painter = rememberDrawablePainter(icon),
                     contentDescription = "Icon for ${plugin.packageName}",
