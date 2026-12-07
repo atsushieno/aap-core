@@ -1,5 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
+        <service
+            android:name="org.androidaudioplugin.hosting.MidiDevicePlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <provider xmlns:tools="http://schemas.android.com/tools"
             tools:replace="android:authorities"
             android:authorities="${applicationId}.midideviceservice"

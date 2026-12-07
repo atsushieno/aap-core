@@ -11,7 +11,8 @@ import org.androidaudioplugin.*
 
 @RequiresApi(35)
 abstract class AudioPluginMidiUmpDeviceService : MidiUmpDeviceService() {
-    private val impl by lazy { AudioPluginMidi2Device(this) }
+    private val device = lazy { AudioPluginMidi2Device(this) }
+    private val impl by device
 
     // It is designed to be open overridable.
     abstract val plugins: List<PluginInformation>
@@ -21,10 +22,20 @@ abstract class AudioPluginMidiUmpDeviceService : MidiUmpDeviceService() {
         super.onDeviceStatusChanged(status)
         impl.onDeviceStatusChanged(status)
     }
+
+    override fun onDestroy() {
+        try {
+            if (device.isInitialized())
+                impl.closeInputPorts()
+        } finally {
+            super.onDestroy()
+        }
+    }
 }
 
 abstract class AudioPluginMidiDeviceService : MidiDeviceService() {
-    private val impl by lazy { AudioPluginMidi1Device(this) }
+    private val device = lazy { AudioPluginMidi1Device(this) }
+    private val impl by device
 
     // It is designed to be open overridable.
     abstract val plugins: List<PluginInformation>
@@ -33,6 +44,15 @@ abstract class AudioPluginMidiDeviceService : MidiDeviceService() {
     override fun onDeviceStatusChanged(status: MidiDeviceStatus) {
         super.onDeviceStatusChanged(status)
         impl.onDeviceStatusChanged(status)
+    }
+
+    override fun onDestroy() {
+        try {
+            if (device.isInitialized())
+                impl.closeInputPorts()
+        } finally {
+            super.onDestroy()
+        }
     }
 }
 
@@ -67,11 +87,7 @@ abstract class AudioPluginMidiDevice(
     val applicationContext by lazy { lazyGetApplicationContext() }
     val deviceInfo by lazy { lazyGetDeviceInfo() }
 
-    val plugins: List<PluginInformation> = candidatePlugins.filter { p -> isInstrument(p) }
-    private fun isInstrument(info: PluginInformation) : Boolean {
-        val c = info.category
-        return c != null && (c.contains(PluginInformation.PRIMARY_CATEGORY_INSTRUMENT) || c.contains("Synth"))
-    }
+    val plugins: List<PluginInformation> = candidatePlugins.filter(PluginInformation::isInstrument)
 
     abstract val midiProtocol: Int
 
@@ -84,6 +100,10 @@ abstract class AudioPluginMidiDevice(
     private val outputPortOpenCounts by lazy { IntArray(deviceInfo.outputPortCount) }
 
     fun onGetInputPortReceivers(): Array<MidiReceiver> = receivers
+
+    internal fun closeInputPorts() {
+        receivers.forEach { (it as AudioPluginMidiReceiver).onDeviceClosed() }
+    }
 
     private val portStatus by lazy { Array(deviceInfo.inputPortCount) { false } }
 

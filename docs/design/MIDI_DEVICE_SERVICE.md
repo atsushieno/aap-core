@@ -70,6 +70,12 @@ The file name must match the one specified in `AndroidManifest.xml`.
 
 It is just compliant to Android MIDI API. The metadata should be modified to match the product you want to turn into a MIDI device service.
 
+## Background playback on Android 17
+
+Connect to the instrument from your MIDI host, then tap the instrument's **Enable background MIDI** notification. The next MIDI event starts a fresh audio stream on the same connection. Enable notifications for the instrument app to use this flow. You can also enable background MIDI from the instrument's shared AAP launcher before connecting. When you finish, close the MIDI connection and use **Disable background MIDI** in the app or its notification.
+
+Android 17 can mute audio that starts while the app is in the background. Opening a virtual MIDI port from another app does not grant foreground service start privileges to the instrument app. The shared AAP launcher starts the media playback foreground service from the visible activity. Apps with a custom launcher can call `MidiDevicePlaybackService.start(activity)` from their own playback control.
+
 ## Design limitations
 
 First of all, there seems no way to specify multiple `<device>` elements within the top-level `<devices>` element in the `midi_device_info.xml` (or whatever you name). As far as I tried, only the first `<device>` element is recognized (see [the relevant issue](https://github.com/atsushieno/aap-core/issues/91)).

@@ -1,4 +1,8 @@
 <resources>
     <string name="audio_plugin_service_notification_channel_description">Shows when audio plugins are running</string>
     <string name="audio_plugin_service_notification_text">Audio plugin service is running</string>
+    <string name="midi_device_playback_title">Background MIDI playback enabled</string>
+    <string name="midi_device_playback_enable">Enable background MIDI</string>
+    <string name="midi_device_playback_request">Tap to hear the connected MIDI instrument.</string>
+    <string name="midi_device_playback_disable">Disable background MIDI</string>
 </resources>

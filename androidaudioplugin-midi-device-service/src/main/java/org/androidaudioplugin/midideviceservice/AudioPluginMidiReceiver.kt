@@ -1,7 +1,14 @@
 package org.androidaudioplugin.midideviceservice
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.midi.MidiReceiver
+import android.os.Build
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.runBlocking
+import org.androidaudioplugin.hosting.MidiDevicePlaybackService
 
 // LAMESPEC: This is a failure point in Android MIDI API.
 //  onGetInputPortReceivers() should be called no earlier than onCreate() because onCreate() is
@@ -32,22 +39,56 @@ open class AudioPluginMidiReceiver(
     }
 
     private var instance: AudioPluginMidiDeviceInstance? = null
-    private val port = owner.deviceInfo.ports[portIndex]
+    private val playbackRequestKey = "${owner.deviceInfo.id}:$portIndex"
+    private var refreshAudioOnNextMessage = false
 
+    private val playbackEnabledReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            synchronized(this@AudioPluginMidiReceiver) {
+                refreshAudioOnNextMessage = instance != null
+            }
+        }
+    }
+
+    @Synchronized
     fun onDeviceOpened() {
         assert(instance == null)
         runBlocking {
             instance = AudioPluginMidiDeviceInstance.create(owner.getPluginId(portIndex), owner,
                 midiTransport, MidiOutputReceiverProvider { owner.getOutputPortReceiver(portIndex) })
         }
+        if (Build.VERSION.SDK_INT >= 37) {
+            val context = owner.applicationContext
+            ContextCompat.registerReceiver(
+                context, playbackEnabledReceiver, IntentFilter(MidiDevicePlaybackService.ACTION_PLAYBACK_ENABLED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            MidiDevicePlaybackService.requestStartForPort(context, playbackRequestKey)
+        }
     }
 
+    @Synchronized
     fun onDeviceClosed() {
-        instance?.onDeviceClosed()
+        val opened = instance ?: return
+        if (Build.VERSION.SDK_INT >= 37) {
+            val context = owner.applicationContext
+            context.unregisterReceiver(playbackEnabledReceiver)
+            MidiDevicePlaybackService.cancelStartRequest(context, playbackRequestKey)
+        }
+        opened.onDeviceClosed()
         instance = null
+        refreshAudioOnNextMessage = false
     }
 
+    @Synchronized
     override fun onSend(msg: ByteArray?, offset: Int, count: Int, timestamp: Long) {
-        instance?.onSend(msg, offset, count, timestamp)
+        val opened = instance ?: return
+        if (refreshAudioOnNextMessage) {
+            // Android assesses audio playback when the stream starts. Reopen it after permission
+            // changes and before forwarding the next event, while keeping the MIDI port open.
+            refreshAudioOnNextMessage = false
+            opened.restartPlayback()
+        }
+        opened.onSend(msg, offset, count, timestamp)
     }
 }

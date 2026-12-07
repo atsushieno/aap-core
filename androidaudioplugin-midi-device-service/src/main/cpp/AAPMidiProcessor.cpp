@@ -329,11 +329,11 @@ namespace aap::midi {
             return;
         }
 
-        // deactivate AAP instances
+        pal()->stopStreaming();
+
+        // Stop the audio callback before deactivating the plugin it processes.
         for (int i = 0; i < client->getInstanceCount(); i++)
             client->getInstanceByIndex(i)->deactivate();
-
-        pal()->stopStreaming();
 
         state = AAP_MIDI_PROCESSOR_STATE_INACTIVE;
     }

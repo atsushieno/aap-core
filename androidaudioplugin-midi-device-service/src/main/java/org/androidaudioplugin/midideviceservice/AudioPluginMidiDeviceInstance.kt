@@ -76,6 +76,11 @@ class AudioPluginMidiDeviceInstance private constructor(
         terminateMidiProcessor()
     }
 
+    internal fun restartPlayback() {
+        deactivate()
+        activate()
+    }
+
     fun onSend(msg: ByteArray?, offset: Int, count: Int, timestamp: Long) {
         // We skip too lengthy MIDI buffer.
         val actualSize = if (count > midiBufferSize) midiBufferSize else count

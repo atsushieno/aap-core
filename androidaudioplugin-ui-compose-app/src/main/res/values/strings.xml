@@ -1,3 +1,4 @@
 <resources>
     <string name="title_activity_test">TestActivity</string>
+    <string name="midi_device_playback_error">Couldn’t change background MIDI playback</string>
 </resources>

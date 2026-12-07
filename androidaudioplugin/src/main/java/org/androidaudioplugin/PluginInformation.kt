@@ -37,6 +37,9 @@ class PluginInformation(
         const val PRIMARY_CATEGORY_INSTRUMENT = "Instrument"
     }
 
+    val isInstrument: Boolean
+        get() = category?.let { it.contains(PRIMARY_CATEGORY_INSTRUMENT) || it.contains("Synth") } == true
+
     /**
      * `PackageInfo.lastUpdateTime` of the plugin package, or 0 if unknown. It changes whenever the
      * package is installed or updated, which tells the native side whether the plugin metadata may have changed.
