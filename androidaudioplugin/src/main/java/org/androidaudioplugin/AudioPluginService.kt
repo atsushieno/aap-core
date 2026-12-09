@@ -78,7 +78,8 @@ open class AudioPluginService : Service()
     }
 
     override fun onDestroy() {
-        stopForegroundServiceIfStarted()
+        stopForegroundIfStarted()
+        notificationManager.cancel(NOTIFICATION_ID)
 
         for (ext in extensions)
             ext.cleanup()
@@ -124,7 +125,8 @@ open class AudioPluginService : Service()
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
-        stopForegroundServiceIfStarted()
+        stopForegroundIfStarted()
+        notificationManager.cancel(NOTIFICATION_ID)
 
         AudioPluginNatives.stopNativeLooper()
         if (eventProcessorLooper?.thread?.isAlive == true)
@@ -179,7 +181,7 @@ open class AudioPluginService : Service()
             ex is android.app.ForegroundServiceStartNotAllowedException
     }
 
-    private fun stopForegroundServiceIfStarted() {
+    private fun stopForegroundIfStarted() {
         if (!isForegroundStarted)
             return
 

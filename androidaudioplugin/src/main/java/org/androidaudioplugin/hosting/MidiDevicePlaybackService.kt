@@ -97,11 +97,22 @@ class MidiDevicePlaybackService : Service() {
     }
 
     private var foregroundStarted = false
+    private val notifications by lazy { getSystemService(NotificationManager::class.java) }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    override fun onDestroy() {
+        stopForegroundIfStarted()
+        notifications.cancel(NOTIFICATION_ID)
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null || intent.action == ACTION_DISABLE) {
+            stopForegroundIfStarted()
+            notifications.cancel(NOTIFICATION_ID)
+            if (intent?.action == ACTION_DISABLE)
+                cancelStartRequests()
             stopSelf(startId)
             return START_NOT_STICKY
         }
@@ -109,7 +120,6 @@ class MidiDevicePlaybackService : Service() {
             return START_NOT_STICKY
 
         val title = getString(R.string.midi_device_playback_title)
-        val notifications = getSystemService(NotificationManager::class.java)
         createChannel(this, notifications)
         val disable = PendingIntent.getService(this, 0, disableIntent(this), PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(this, CHANNEL_ID)
@@ -124,9 +134,7 @@ class MidiDevicePlaybackService : Service() {
         try {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             foregroundStarted = true
-            notifications.activeNotifications
-                .filter { it.id == REQUEST_ID && it.tag?.startsWith(REQUEST_TAG_PREFIX) == true }
-                .forEach { notifications.cancel(it.tag, REQUEST_ID) }
+            cancelStartRequests()
             sendBroadcast(Intent(ACTION_PLAYBACK_ENABLED).setPackage(packageName))
         } catch (ex: IllegalStateException) {
             if (Build.VERSION.SDK_INT < 31 || ex !is ForegroundServiceStartNotAllowedException)
@@ -135,5 +143,19 @@ class MidiDevicePlaybackService : Service() {
             stopSelf(startId)
         }
         return START_NOT_STICKY
+    }
+
+    private fun stopForegroundIfStarted() {
+        if (!foregroundStarted)
+            return
+
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        foregroundStarted = false
+    }
+
+    private fun cancelStartRequests() {
+        notifications.activeNotifications
+            .filter { it.id == REQUEST_ID && it.tag?.startsWith(REQUEST_TAG_PREFIX) == true }
+            .forEach { notifications.cancel(it.tag, REQUEST_ID) }
     }
 }
