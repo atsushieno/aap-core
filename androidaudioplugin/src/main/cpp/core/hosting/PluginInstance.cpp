@@ -121,7 +121,7 @@ aap::PluginInstance::PluginInstance(const PluginInformation* pluginInformation,
                 parameter->getMaximumValue(), parameter->getDefaultValue()});
     }
     parameter_values->publish(descriptions);
-    rebuildBusesFromPorts();
+    rebuildPortsFromPorts();
 }
 
 static void publish_parameter_values(aap::PluginInstance& instance) {
@@ -257,11 +257,13 @@ void aap::PluginInstance::setupPortsViaMetadata() {
     }
 }
 
-// Derives buses from the current (legacy) port list: all audio ports of the same direction form the
+// FIXME: this should be investigated
+
+// Derives ports from the current (legacy) port list: all audio ports of the same direction form the
 // main audio bus, and the first MIDI2 port of each direction is the main event bus.
 // Bus IDs are fixed for each of those roles.
-void aap::PluginInstance::rebuildBusesFromPorts() {
-    for (auto& list : configured_buses)
+void aap::PluginInstance::rebuildPortsFromPorts() {
+    for (auto& list : configured_ports_indexed)
         list.clear();
     std::array<std::vector<int32_t>, 2> audioPorts{};
     std::array<int32_t, 2> eventPorts{-1, -1};
@@ -279,12 +281,12 @@ void aap::PluginInstance::rebuildBusesFromPorts() {
         auto direction = d == 0 ? AAP_PORT_DIRECTION_INPUT : AAP_PORT_DIRECTION_OUTPUT;
         if (!audioPorts[d].empty()) {
             auto layout = BusInformation::getDefaultLayoutForChannelCount((int32_t) audioPorts[d].size());
-            configured_buses[busListIndex(AAP_BUS_KIND_AUDIO, direction)].emplace_back(
+            configured_ports_indexed[busListIndex(AAP_BUS_KIND_AUDIO, direction)].emplace_back(
                     (uint32_t) d, AAP_BUS_KIND_AUDIO, direction, AAP_BUS_ROLE_MAIN,
                     d == 0 ? "Audio In" : "Audio Out", layout, audioPorts[d]);
         }
         if (eventPorts[d] >= 0)
-            configured_buses[busListIndex(AAP_BUS_KIND_EVENT, direction)].emplace_back(
+            configured_ports_indexed[busListIndex(AAP_BUS_KIND_EVENT, direction)].emplace_back(
                     d == 0 ? AAP_BUS_ID_MAIN_EVENT_INPUT : AAP_BUS_ID_MAIN_EVENT_OUTPUT, AAP_BUS_KIND_EVENT, direction, AAP_BUS_ROLE_MAIN,
                     d == 0 ? "Event In" : "Event Out", "", std::vector<int32_t>{eventPorts[d]});
     }
@@ -300,16 +302,16 @@ static std::string channelPortName(const aap_bus_info_t& bus, int32_t channel) {
     return name + " " + std::to_string(channel + 1);
 }
 
-void aap::PluginInstance::setupPortsFromBusLayout(const aap_buses_layout_snapshot_t& layout) {
+void aap::PluginInstance::setupPortsFromBusLayout(const aap_ports_layout_snapshot_t& layout) {
     configured_ports = std::make_unique<std::vector<PortInformation>>();
-    for (auto& list : configured_buses)
+    for (auto& list : configured_ports_indexed)
         list.clear();
     std::array<int32_t, 2> eventPorts{-1, -1};
-    auto count = std::max(0, std::min(layout.count, (int32_t) AAP_MAX_BUSES));
+    auto count = std::max(0, std::min(layout.count, (int32_t) AAP_MAX_PORTS));
     for (auto kind : {AAP_BUS_KIND_AUDIO, AAP_BUS_KIND_EVENT}) {
         for (auto direction : {AAP_PORT_DIRECTION_INPUT, AAP_PORT_DIRECTION_OUTPUT}) {
             for (int32_t i = 0; i < count; i++) {
-                auto bus = layout.buses[i];
+                auto bus = layout.ports[i];
                 if (bus.kind != kind || bus.direction != direction)
                     continue;
                 bus.name[AAP_MAX_BUS_NAME_CHARS - 1] = 0;
@@ -331,7 +333,7 @@ void aap::PluginInstance::setupPortsFromBusLayout(const aap_buses_layout_snapsho
                     if (eventPorts[d] < 0)
                         eventPorts[d] = index;
                 }
-                auto& list = configured_buses[busListIndex(kind, direction)];
+                auto& list = configured_ports_indexed[busListIndex(kind, direction)];
                 list.emplace_back(bus.id, kind, direction, list.empty() ? AAP_BUS_ROLE_MAIN : AAP_BUS_ROLE_AUX,
                                   bus.name, kind == AAP_BUS_KIND_AUDIO ? bus.layout : "", portIndices,
                                   bus.flags, bus.enabled);

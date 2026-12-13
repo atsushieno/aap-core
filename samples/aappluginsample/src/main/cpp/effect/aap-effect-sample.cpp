@@ -3,7 +3,7 @@
 #include <aap/ext/state.h>
 #include <aap/ext/midi.h>
 #include <aap/ext/parameters.h>
-#include <aap/ext/buses.h>
+#include <aap/ext/ports.h>
 #include <aap/core/local_logging.h>
 #include <cassert>
 #include <cstring>
@@ -59,11 +59,11 @@ void sample_plugin_delete(
 
 void sample_plugin_prepare(AndroidAudioPlugin *plugin, int32_t sampleRate, aap_buffer_t *buffer) {
     auto ctx = (SamplePluginSpecific*) plugin->plugin_specific;
-    // The bus accessors on aap_buffer_t are available only with the buses host extension.
+    // The bus accessors on aap_buffer_t are available only with the ports host extension.
     // (This plugin is always built with an aap-core that provides it.)
-    auto buses = ctx->host.get_extension(&ctx->host, AAP_BUSES_EXTENSION_URI);
-    assert(buses);
-    (void) buses;
+    auto ports = ctx->host.get_extension(&ctx->host, AAP_PORTS_EXTENSION_URI);
+    assert(ports);
+    (void) ports;
 }
 
 void sample_plugin_activate(AndroidAudioPlugin *plugin) {}
@@ -119,7 +119,7 @@ void sample_plugin_process(AndroidAudioPlugin *plugin,
         size = frameCount;
     }
 
-    // The main buses. A host may give us mono buses (e.g. an older host that assumed defaults).
+    // The main ports. A host may give us mono ports (e.g. an older host that assumed defaults).
     auto numIns = buffer->get_audio_channel_count(buffer, AAP_PORT_DIRECTION_INPUT, 0);
     auto numOuts = buffer->get_audio_channel_count(buffer, AAP_PORT_DIRECTION_OUTPUT, 0);
     if (numIns == 0 || numOuts == 0)
@@ -294,13 +294,13 @@ aap_parameters_extension_t parameters_extension{nullptr,
                                                 nullptr};
 
 // Buses extension: a main input and a main output, either stereo (default) or mono.
-// (The framework adds the main event buses.)
-int32_t sample_plugin_get_bus_count(aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+// (The framework adds the main event ports.)
+int32_t sample_plugin_get_bus_count(aap_ports_extension_t* ext, AndroidAudioPlugin* plugin,
                                     aap_bus_kind kind, aap_port_direction direction) {
     return kind == AAP_BUS_KIND_AUDIO ? 1 : 0;
 }
 
-aap_bus_info_t sample_plugin_get_bus(aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+aap_bus_info_t sample_plugin_get_bus(aap_ports_extension_t* ext, AndroidAudioPlugin* plugin,
                                      aap_bus_kind kind, aap_port_direction direction, int32_t index) {
     auto ctx = (SamplePluginSpecific*) plugin->plugin_specific;
     aap_bus_info_t bus{};
@@ -315,12 +315,12 @@ aap_bus_info_t sample_plugin_get_bus(aap_buses_extension_t* ext, AndroidAudioPlu
     return bus;
 }
 
-bool sample_plugin_apply_layout(aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+bool sample_plugin_apply_layout(aap_ports_extension_t* ext, AndroidAudioPlugin* plugin,
                                 const aap_bus_layout_request_t* request) {
     auto ctx = (SamplePluginSpecific*) plugin->plugin_specific;
     int32_t numIns = ctx->numInputChannels, numOuts = ctx->numOutputChannels;
     for (int32_t i = 0; i < request->count; i++) {
-        auto& bus = request->buses[i];
+        auto& bus = request->ports[i];
         if (bus.id > 1 || !bus.enabled || bus.channel_count < 1 || bus.channel_count > 2)
             return false;
         (bus.id == 0 ? numIns : numOuts) = bus.channel_count;
@@ -330,7 +330,7 @@ bool sample_plugin_apply_layout(aap_buses_extension_t* ext, AndroidAudioPlugin* 
     return true;
 }
 
-aap_buses_extension_t buses_extension{nullptr,
+aap_ports_extension_t ports_extension{nullptr,
                                       sample_plugin_get_bus_count,
                                       sample_plugin_get_bus,
                                       sample_plugin_apply_layout};
@@ -338,8 +338,8 @@ aap_buses_extension_t buses_extension{nullptr,
 void* sample_plugin_get_extension(AndroidAudioPlugin *, const char* uri) {
     if (!strcmp(uri, AAP_PARAMETERS_EXTENSION_URI))
         return &parameters_extension;
-    if (!strcmp(uri, AAP_BUSES_EXTENSION_URI))
-        return &buses_extension;
+    if (!strcmp(uri, AAP_PORTS_EXTENSION_URI))
+        return &ports_extension;
     if (!strcmp(uri, AAP_STATE_EXTENSION_URI))
         return &state_extension;
     return nullptr;

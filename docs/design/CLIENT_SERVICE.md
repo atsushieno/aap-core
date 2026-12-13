@@ -32,7 +32,7 @@ AAP service begins with "create" operation. In AIDL it is split into three opera
 
 For consistency in the future, the order of calls to `addExtension()` should be considered as significant (i.e. the extension list is ordered). Any extension that could affect other extensions should be added earlier.
 
-Once AAP instance is created, it will start configuring plugin. The most important part is port configuration. The client and service needs to determine what kind of ports will be used, for both "audio buses" and "MIDI ports".
+Once AAP instance is created, it will start configuring plugin. The most important part is port configuration. The client and service needs to determine what kind of ports will be used, for both "audio ports" and "MIDI ports".
 
 A traditional AAP service doesn't provide MIDI ports unless it was an instrument (synth) which is simply impossible to construct a bidirectional messaging transport.
 

@@ -12,7 +12,7 @@
 #include <aap/ext/plugin-info.h>
 #include <aap/ext/parameters.h>
 #include <aap/ext/gui.h>
-#include <aap/ext/buses.h>
+#include <aap/ext/ports.h>
 #include <assert.h>
 #include <atomic>
 #include <algorithm>
@@ -202,9 +202,9 @@ void sample_plugin_prepare(AndroidAudioPlugin *plugin, int32_t sampleRate, aap_b
     auto handle = (AyumiHandle*) plugin->plugin_specific;
     // The bus accessors on aap_buffer_t are available only with the buses host extension.
     // (This plugin is always built with an aap-core that provides it.)
-    auto buses = host.get_extension(&host, AAP_BUSES_EXTENSION_URI);
-    assert(buses);
-    (void) buses;
+    auto ports = host.get_extension(&host, AAP_PORTS_EXTENSION_URI);
+    assert(ports);
+    (void) ports;
 
     /* clock_rate / (sample_rate * 8 * 8) must be < 1.0 */
     ayumi_configure(handle->impl, 1, 2000000, (int) sampleRate);

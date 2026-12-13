@@ -6,23 +6,23 @@
 aap::AudioPluginNode::~AudioPluginNode() {
     if (!plugin)
         return;
-    plugin->setBusesChangedHandler({});
+    plugin->setPortsChangedHandler({});
     plugin->deactivate();
     // The plugin is not disposed here; somewhere that instantiates the plugin should do the job.
 }
 
 void aap::AudioPluginNode::setPlugin(RemotePluginInstance* instance) {
     if (plugin)
-        plugin->setBusesChangedHandler({});
+        plugin->setPortsChangedHandler({});
     plugin = instance;
     if (plugin)
-        plugin->setBusesChangedHandler([this](uint32_t flags) { onBusesChanged(flags); });
+        plugin->setPortsChangedHandler([this](uint32_t flags) { onPortsChanged(flags); });
 }
 
 // Invoked on the extension worker, or in setPlugin() for earlier changes: prepare the plugin
 // again for its new bus layout. An unprepared plugin only refreshes it; start() prepares it.
-void aap::AudioPluginNode::onBusesChanged(uint32_t flags) {
-    if (!(flags & AAP_BUSES_CHANGED_LAYOUT) || !plugin)
+void aap::AudioPluginNode::onPortsChanged(uint32_t flags) {
+    if (!(flags & AAP_PORTS_CHANGED_LAYOUT) || !plugin)
         return;
     reconfiguring = true;
     while (processing.load() != 0)

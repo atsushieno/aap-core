@@ -123,13 +123,13 @@ class AudioPluginInstance internal constructor(
     fun getBusCount(kind: Int, direction: Int) = native.getBusCount(kind, direction)
     fun getBus(kind: Int, direction: Int, index: Int) = native.getBus(kind, direction, index)
     // Changes the bus layout (when not active). Call `prepare()` again afterwards.
-    fun setBusesChangedListener(listener: java.util.function.IntConsumer?) = native.setBusesChangedListener(listener)
+    fun setPortsChangedListener(listener: java.util.function.IntConsumer?) = native.setPortsChangedListener(listener)
     fun refreshBusLayout() {
         native.refreshBusLayout()
         state = InstanceState.UNPREPARED
     }
-    fun applyBusLayout(buses: List<org.androidaudioplugin.BusLayoutRequest>) {
-        native.applyBusLayout(buses)
+    fun applyBusLayout(ports: List<org.androidaudioplugin.BusLayoutRequest>) {
+        native.applyBusLayout(ports)
         state = InstanceState.UNPREPARED
     }
     fun getPortBuffer(portIndex: Int, buffer: ByteBuffer, size: Int) = native.getPortBuffer(portIndex, buffer, size)

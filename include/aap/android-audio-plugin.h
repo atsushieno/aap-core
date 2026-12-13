@@ -53,18 +53,18 @@ typedef struct aap_buffer_t {
 
     // Bus accessors (the members above are the flattened view of the same buffers).
     // They exist only if `host->get_extension(host, AAP_BUSES_EXTENSION_URI)` returns non-NULL.
-    // Bus indices are per (kind, direction), and the main bus is at index 0.
+    // Bus indices are per (kind, direction), and the main port is at index 0.
 
-    // The number of buses of the kind and direction.
-    int32_t (*get_bus_count)(aap_buffer_t* self, enum aap_bus_kind kind, enum aap_port_direction direction);
-    // The number of channels that are actually allocated for the audio bus; 0 if it is disabled.
-    int32_t (*get_audio_channel_count)(aap_buffer_t* self, enum aap_port_direction direction, int32_t busIndex);
-    // The channel buffers of the audio bus (`get_audio_channel_count()` entries), or NULL if it is disabled.
-    float** (*get_audio_channels)(aap_buffer_t* self, enum aap_port_direction direction, int32_t busIndex);
-    // The UMP buffer of the event bus, which starts with `AAPMidiBufferHeader`.
-    void* (*get_event_buffer)(aap_buffer_t* self, enum aap_port_direction direction, int32_t busIndex);
-    // The size of the event bus buffer in bytes, including the header.
-    int32_t (*get_event_buffer_capacity)(aap_buffer_t* self, enum aap_port_direction direction, int32_t busIndex);
+    // The number of ports of the kind and direction.
+    int32_t (*get_port_count)(aap_buffer_t* self, enum aap_port_kind kind, enum aap_port_direction direction);
+    // The number of channels that are actually allocated for the audio port; 0 if it is disabled.
+    int32_t (*get_audio_channel_count)(aap_buffer_t* self, enum aap_port_direction direction, int32_t portIndex);
+    // The channel buffers of the audio port (`get_audio_channel_count()` entries), or NULL if it is disabled.
+    float** (*get_audio_channels)(aap_buffer_t* self, enum aap_port_direction direction, int32_t portIndex);
+    // The UMP buffer of the event port, which starts with `AAPMidiBufferHeader`.
+    void* (*get_event_buffer)(aap_buffer_t* self, enum aap_port_direction direction, int32_t portIndex);
+    // The size of the event port buffer in bytes, including the header.
+    int32_t (*get_event_buffer_capacity)(aap_buffer_t* self, enum aap_port_direction direction, int32_t portIndex);
 } aap_buffer_t;
 
 /* The length of any plugin is limited to this number. */

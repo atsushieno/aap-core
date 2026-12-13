@@ -69,14 +69,14 @@ std::string aap::RemotePluginInstance::applyBusLayout(const aap_bus_layout_reque
     if (instantiation_state != PLUGIN_INSTANTIATION_STATE_UNPREPARED &&
         instantiation_state != PLUGIN_INSTANTIATION_STATE_INACTIVE)
         return "the bus layout can be changed only when the instance is not active";
-    auto buses = standards ? standards->getBuses() : nullptr;
-    if (!buses)
-        return "buses extension unavailable";
-    auto applied = buses->applyLayout(request);
+    auto ports = standards ? standards->getPorts() : nullptr;
+    if (!ports)
+        return "ports extension unavailable";
+    auto applied = ports->applyLayout(request);
     if (!applied.isOk())
         return applied.error;
     // The service is UNPREPARED now; so are we, until prepare() with new buffers.
-    return reloadBusLayout(buses);
+    return reloadBusLayout(ports);
 }
 
 std::string aap::RemotePluginInstance::refreshBusLayout() {
@@ -85,16 +85,16 @@ std::string aap::RemotePluginInstance::refreshBusLayout() {
     if (instantiation_state != PLUGIN_INSTANTIATION_STATE_UNPREPARED &&
         instantiation_state != PLUGIN_INSTANTIATION_STATE_INACTIVE)
         return "the bus layout can be refreshed only when the instance is not active";
-    auto buses = standards ? standards->getBuses() : nullptr;
-    if (!buses)
-        return "buses extension unavailable";
-    return reloadBusLayout(buses);
+    auto ports = standards ? standards->getPorts() : nullptr;
+    if (!ports)
+        return "ports extension unavailable";
+    return reloadBusLayout(ports);
 }
 
-std::string aap::RemotePluginInstance::reloadBusLayout(xs::BusesClientAAPXS* buses) {
+std::string aap::RemotePluginInstance::reloadBusLayout(xs::PortsClientAAPXS* ports) {
     instantiation_state = PLUGIN_INSTANTIATION_STATE_UNPREPARED;
-    auto layout = buses->getLayout();
-    if (!layout.isOk() || !(layout.value.flags & AAP_BUSES_LAYOUT_PLUGIN_PROVIDED)) {
+    auto layout = ports->getLayout();
+    if (!layout.isOk() || !(layout.value.flags & AAP_PORTS_LAYOUT_PLUGIN_PROVIDED)) {
         instantiation_state = PLUGIN_INSTANTIATION_STATE_ERROR;
         return layout.isOk() ? "the plugin stopped providing its bus layout" : layout.error;
     }
@@ -105,55 +105,55 @@ std::string aap::RemotePluginInstance::reloadBusLayout(xs::BusesClientAAPXS* bus
 
 namespace {
     // The instance whose handler runs on this thread, so that the handler can replace itself.
-    thread_local const aap::RemotePluginInstance* buses_changed_handler_caller{nullptr};
+    thread_local const aap::RemotePluginInstance* ports_changed_handler_caller{nullptr};
 }
 
-void aap::RemotePluginInstance::callBusesChangedHandler(const std::function<void(uint32_t flags)>& handler, uint32_t flags) {
+void aap::RemotePluginInstance::callPortsChangedHandler(const std::function<void(uint32_t flags)>& handler, uint32_t flags) {
     struct CallScope {
         RemotePluginInstance* self;
-        const RemotePluginInstance* outer{buses_changed_handler_caller};
-        explicit CallScope(RemotePluginInstance* self) : self(self) { buses_changed_handler_caller = self; }
+        const RemotePluginInstance* outer{ports_changed_handler_caller};
+        explicit CallScope(RemotePluginInstance* self) : self(self) { ports_changed_handler_caller = self; }
         ~CallScope() {
-            buses_changed_handler_caller = outer;
-            const std::lock_guard<std::mutex> lock{self->buses_changed_handler_mutex};
-            if (--self->buses_changed_calls == 0)
-                self->buses_changed_calls_done.notify_all();
+            ports_changed_handler_caller = outer;
+            const std::lock_guard<std::mutex> lock{self->ports_changed_handler_mutex};
+            if (--self->ports_changed_calls == 0)
+                self->ports_changed_calls_done.notify_all();
         }
     } scope{this};
     handler(flags);
 }
 
-void aap::RemotePluginInstance::setBusesChangedHandler(std::function<void(uint32_t flags)> handler) {
+void aap::RemotePluginInstance::setPortsChangedHandler(std::function<void(uint32_t flags)> handler) {
     uint32_t pending = 0;
     {
-        std::unique_lock<std::mutex> lock{buses_changed_handler_mutex};
+        std::unique_lock<std::mutex> lock{ports_changed_handler_mutex};
         // Calls to the previous handler (except the one calling us) must not outlive this.
         // Changes notified meanwhile become pending for the new handler.
-        buses_changed_handler = {};
-        auto own = buses_changed_handler_caller == this ? 1 : 0;
-        buses_changed_calls_done.wait(lock, [&] { return buses_changed_calls <= own; });
-        buses_changed_handler = handler;
+        ports_changed_handler = {};
+        auto own = ports_changed_handler_caller == this ? 1 : 0;
+        ports_changed_calls_done.wait(lock, [&] { return ports_changed_calls <= own; });
+        ports_changed_handler = handler;
         if (handler)
-            std::swap(pending, pending_buses_changes);
+            std::swap(pending, pending_ports_changes);
         if (pending)
-            buses_changed_calls++;
+            ports_changed_calls++;
     }
     if (pending)
-        callBusesChangedHandler(handler, pending);
+        callPortsChangedHandler(handler, pending);
 }
 
-void aap::RemotePluginInstance::dispatchBusesChanged(uint32_t flags) {
+void aap::RemotePluginInstance::dispatchPortsChanged(uint32_t flags) {
     std::function<void(uint32_t)> handler;
     {
-        const std::lock_guard<std::mutex> lock{buses_changed_handler_mutex};
-        handler = buses_changed_handler;
+        const std::lock_guard<std::mutex> lock{ports_changed_handler_mutex};
+        handler = ports_changed_handler;
         if (!handler) {
-            pending_buses_changes |= flags;
+            pending_ports_changes |= flags;
             return;
         }
-        buses_changed_calls++;
+        ports_changed_calls++;
     }
-    callBusesChangedHandler(handler, flags);
+    callPortsChangedHandler(handler, flags);
 }
 
 void aap::RemotePluginInstance::configurePorts() {
@@ -167,25 +167,25 @@ void aap::RemotePluginInstance::configurePorts() {
     startPortConfiguration();
 
     // Bus mode: the service determines the layout.
-    auto buses = standards ? standards->getBuses() : nullptr;
-    if (buses && isBusMode()) {
-        auto layout = buses->getLayout();
+    auto ports = standards ? standards->getPorts() : nullptr;
+    if (ports && isBusMode()) {
+        auto layout = ports->getLayout();
         if (!layout.isOk())
             aap::a_log_f(AAP_LOG_LEVEL_ERROR, LOG_TAG, "Failed to retrieve bus layout: %s (instanceId: %d)",
                          layout.error.c_str(), instance_id);
-        else if (layout.value.flags & AAP_BUSES_LAYOUT_PLUGIN_PROVIDED) {
+        else if (layout.value.flags & AAP_PORTS_LAYOUT_PLUGIN_PROVIDED) {
             setupPortsFromBusLayout(layout.value);
             bus_layout_generation = layout.value.generation;
             return;
         }
     }
 
-    // Legacy mode, or a plugin without the buses extension: the same computation as the service.
+    // Legacy mode, or a plugin without the ports extension: the same computation as the service.
     if (pluginInfo->getNumDeclaredPorts() == 0)
         setupPortConfigDefaults();
     else
         setupPortsViaMetadata();
-    rebuildBusesFromPorts();
+    rebuildPortsFromPorts();
 }
 
 
@@ -219,9 +219,9 @@ void aap::RemotePluginInstance::prepare(int frameCount, int32_t sampleRate, int3
         // Bus mode: commit where the buffers are, then allocate the pool.
         aap_buffer_layout_t layout{};
         auto error = internal::computeBufferLayout(*this, bus_layout_generation, frameCount, controlBytesPerBlock, layout);
-        auto buses = standards ? standards->getBuses() : nullptr;
-        if (error.empty() && buses) {
-            auto committed = buses->commitBufferLayout(layout);
+        auto ports = standards ? standards->getPorts() : nullptr;
+        if (error.empty() && ports) {
+            auto committed = ports->commitBufferLayout(layout);
             if (committed.isOk()) {
                 code = shm->allocateClientBufferPool(layout, *this);
                 pooled = true;
@@ -396,10 +396,10 @@ void aap::RemotePluginInstance::process(int32_t frameCount, int32_t timeoutInNan
 }
 
 namespace {
-aap_buses_host_extension_t hosting_buses_host_extension{
+aap_ports_host_extension_t hosting_ports_host_extension{
         nullptr,
-        [](aap_buses_host_extension_t*, AndroidAudioPluginHost* host, uint32_t flags) {
-            ((aap::RemotePluginInstance*) host->context)->dispatchBusesChanged(flags);
+        [](aap_ports_host_extension_t*, AndroidAudioPluginHost* host, uint32_t flags) {
+            ((aap::RemotePluginInstance*) host->context)->dispatchPortsChanged(flags);
         }};
 
 aap_parameters_host_extension_t hosting_parameters_host_extension{
@@ -416,8 +416,8 @@ aap::RemotePluginInstance::internalGetHostExtension(uint8_t urid, const char *ur
     }
     if (strcmp(uri, AAP_PARAMETERS_EXTENSION_URI) == 0)
         return &hosting_parameters_host_extension;
-    if (strcmp(uri, AAP_BUSES_EXTENSION_URI) == 0)
-        return &hosting_buses_host_extension;
+    if (strcmp(uri, AAP_PORTS_EXTENSION_URI) == 0)
+        return &hosting_ports_host_extension;
 
     // The host's own implementation takes precedence over the AAPXS-provided receiver.
     if (getHostExtension)

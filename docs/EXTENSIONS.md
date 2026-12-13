@@ -41,12 +41,13 @@ A plugin declares the extensions it implements under `<extensions>`, one `<exten
 | BOM | extensions |
 |---|---|
 | `0.12.0` | parameters, state, presets, midi2, gui |
-| `0.12.1` | `0.12.0` plus buses |
+| `0.12.1` | `0.12.0` plus buses (but replaced by ports later) |
 | `0.12.2` | `0.12.1` plus offline-rendering, tail and latency |
+| `0.13.0` | `0.12.2` minus buses plus ports |
 
 A BOM never changes once defined; a new set gets a new BOM.
 
-The declarations form the plugin's extension catalog, which a host can read without instantiating the plugin. It matters beyond feature discovery: a host must not send requests for an extension that the plugin does not declare, because older services cannot handle unknown extensions. The framework can therefore switch its behavior on a declaration. For example, the buses extension switches buffer registration to a single pool (see `design/BUSES.md`).
+The declarations form the plugin's extension catalog, which a host can read without instantiating the plugin. It matters beyond feature discovery: a host must not send requests for an extension that the plugin does not declare, because older services cannot handle unknown extensions. The framework can therefore switch its behavior on a declaration. For example, the ports extension switches buffer registration to a single pool (see `design/PORTS.md`).
 
 ## Extension API design: Who needs to implement what
 

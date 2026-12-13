@@ -52,35 +52,17 @@ public:
     }
 };
 
-class PortInformation : public PropertyContainer {
-    uint32_t index{0};
-    std::string name{};
-    aap_content_type content_type;
-    aap_port_direction direction;
+// Audio port layout tags. They are strings from a fixed vocabulary, so that it can grow later.
+#define AAP_PORT_LAYOUT_MONO "mono"
+#define AAP_PORT_LAYOUT_STEREO "stereo"
+#define AAP_PORT_LAYOUT_DISCRETE_PREFIX "discrete"
 
-public:
-    PortInformation(uint32_t portIndex, std::string portName, aap_content_type content, aap_port_direction portDirection)
-            : index(portIndex), name(portName), content_type(content), direction(portDirection)
-    {
-    }
-
-    int32_t getIndex() const { return index; }
-    const char* getName() const { return name.c_str(); }
-    aap_content_type getContentType() const { return content_type; }
-    aap_port_direction getPortDirection() const { return direction; }
-};
-
-// Audio bus layout tags. They are strings from a fixed vocabulary, so that it can grow later.
-#define AAP_BUS_LAYOUT_MONO "mono"
-#define AAP_BUS_LAYOUT_STEREO "stereo"
-#define AAP_BUS_LAYOUT_DISCRETE_PREFIX "discrete"
-
-// A bus of a configured plugin instance. `getPortIndex()` resolves the backing port buffer.
-class BusInformation {
+// A port of a configured plugin instance. `getPortIndex()` resolves the backing port buffer.
+class PortInformation {
     uint32_t id{0};
-    aap_bus_kind kind;
+    aap_port_kind kind;
     aap_port_direction direction;
-    aap_bus_role role;
+    aap_port_role role;
     std::string name{};
     std::string layout{};
     std::vector<int32_t> port_indices{};
@@ -88,38 +70,38 @@ class BusInformation {
     bool enabled{true};
 
 public:
-    BusInformation(uint32_t busId, aap_bus_kind busKind, aap_port_direction busDirection, aap_bus_role busRole,
-                   std::string busName, std::string busLayout, std::vector<int32_t> portIndices,
-                   uint32_t busFlags = 0, bool busEnabled = true)
-            : id(busId), kind(busKind), direction(busDirection), role(busRole),
-              name(std::move(busName)), layout(std::move(busLayout)), port_indices(std::move(portIndices)),
-              flags(busFlags), enabled(busEnabled)
+    PortInformation(uint32_t portId, aap_port_kind portKind, aap_port_direction portDirection, aap_port_role portRole,
+                   std::string portName, std::string portLayout, std::vector<int32_t> portIndices,
+                   uint32_t portFlags = 0, bool portEnabled = true)
+            : id(portId), kind(portKind), direction(portDirection), role(portRole),
+              name(std::move(portName)), layout(std::move(portLayout)), port_indices(std::move(portIndices)),
+              flags(portFlags), enabled(portEnabled)
     {
     }
 
     uint32_t getId() const { return id; }
-    aap_bus_kind getKind() const { return kind; }
+    aap_port_kind getKind() const { return kind; }
     aap_port_direction getDirection() const { return direction; }
-    aap_bus_role getRole() const { return role; }
+    aap_port_role getRole() const { return role; }
     const char* getName() const { return name.c_str(); }
-    // Empty for event buses.
+    // Empty for event ports.
     const char* getLayout() const { return layout.c_str(); }
-    // AAP_BUS_FLAG_* in aap/ext/buses.h.
+    // AAP_PORT_FLAG_* in aap/ext/ports.h.
     uint32_t getFlags() const { return flags; }
-    // A disabled bus has no channel buffers.
+    // A disabled port has no channel buffers.
     bool isEnabled() const { return enabled; }
-    // The number of allocated channels; 0 for event buses and disabled buses.
-    int32_t getChannelCount() const { return kind == AAP_BUS_KIND_AUDIO ? (int32_t) port_indices.size() : 0; }
-    // For an audio bus, the port index of the channel. For an event bus, `channel` must be 0.
+    // The number of allocated channels; 0 for event ports and disabled ports.
+    int32_t getChannelCount() const { return kind == AAP_PORT_KIND_AUDIO ? (int32_t) port_indices.size() : 0; }
+    // For an audio port, the port index of the channel. For an event port, `channel` must be 0.
     int32_t getPortIndex(int32_t channel = 0) const {
         return 0 <= channel && (size_t) channel < port_indices.size() ? port_indices[(size_t) channel] : -1;
     }
 
     static std::string getDefaultLayoutForChannelCount(int32_t channelCount) {
         switch (channelCount) {
-            case 1: return AAP_BUS_LAYOUT_MONO;
-            case 2: return AAP_BUS_LAYOUT_STEREO;
-            default: return std::string{AAP_BUS_LAYOUT_DISCRETE_PREFIX} + "(" + std::to_string(channelCount) + ")";
+            case 1: return AAP_PORT_LAYOUT_MONO;
+            case 2: return AAP_PORT_LAYOUT_STEREO;
+            default: return std::string{AAP_PORT_LAYOUT_DISCRETE_PREFIX} + "(" + std::to_string(channelCount) + ")";
         }
     }
 };

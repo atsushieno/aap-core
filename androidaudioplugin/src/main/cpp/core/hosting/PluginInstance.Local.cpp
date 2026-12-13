@@ -75,8 +75,8 @@ aap::LocalPluginInstance::getHostExtension(uint8_t urid, const char *uri) {
     if (strcmp(uri, AAP_PLUGIN_INFO_EXTENSION_URI) == 0) {
         return &host_plugin_info;
     }
-    if (strcmp(uri, AAP_BUSES_EXTENSION_URI) == 0) {
-        return &host_buses;
+    if (strcmp(uri, AAP_PORTS_EXTENSION_URI) == 0) {
+        return &host_ports;
     }
     if (!urid) urid = getAAPXSRegistry()->items()->getUridMapping()->getUrid(uri);
     return host_extension_proxies[urid];
@@ -90,7 +90,7 @@ void aap::LocalPluginInstance::internalRequestProcess(AndroidAudioPluginHost *ho
 void aap::LocalPluginInstance::confirmPorts() {
     // The client configures its ports from the same layout that we reported (bus mode), or
     // from the same metadata (legacy mode).
-    if (isBusMode() && (reported_bus_layout->flags & AAP_BUSES_LAYOUT_PLUGIN_PROVIDED)) {
+    if (isBusMode() && (reported_bus_layout->flags & AAP_PORTS_LAYOUT_PLUGIN_PROVIDED)) {
         setupPortsFromBusLayout(*reported_bus_layout);
         return;
     }
@@ -98,10 +98,10 @@ void aap::LocalPluginInstance::confirmPorts() {
         setupPortConfigDefaults();
     else
         setupPortsViaMetadata();
-    rebuildBusesFromPorts();
+    rebuildPortsFromPorts();
 }
 
-bool aap::LocalPluginInstance::BusesService::commitBufferLayout(const aap_buffer_layout_t& layout) {
+bool aap::LocalPluginInstance::PortsService::commitBufferLayout(const aap_buffer_layout_t& layout) {
     // The layout must be based on the bus layout that we reported, and buffers change only
     // while the instance is not active.
     if (!owner->reported_bus_layout || layout.generation != owner->bus_layout_generation ||
@@ -112,25 +112,25 @@ bool aap::LocalPluginInstance::BusesService::commitBufferLayout(const aap_buffer
     return true;
 }
 
-void aap::LocalPluginInstance::notifyBusesChanged(aap_buses_host_extension_t* ext, AndroidAudioPluginHost* host, uint32_t flags) {
+void aap::LocalPluginInstance::notifyPortsChanged(aap_ports_host_extension_t* ext, AndroidAudioPluginHost* host, uint32_t flags) {
     auto self = (LocalPluginInstance*) ext->aapxs_context;
     // The current buffers stay until the host prepares again; a buffer layout for the former
     // bus layout is rejected from now on.
-    if (flags & AAP_BUSES_CHANGED_LAYOUT)
+    if (flags & AAP_PORTS_CHANGED_LAYOUT)
         self->bus_layout_generation++;
-    if (self->buses_host_proxy)
-        self->buses_host_proxy->notify_buses_changed(self->buses_host_proxy, host, flags);
+    if (self->ports_host_proxy)
+        self->ports_host_proxy->notify_ports_changed(self->ports_host_proxy, host, flags);
 }
 
-bool aap::LocalPluginInstance::BusesService::applyLayout(const aap_bus_layout_request_t& request) {
+bool aap::LocalPluginInstance::PortsService::applyLayout(const aap_bus_layout_request_t& request) {
     auto state = owner->instantiation_state.load();
     // Buffers of a prepared instance can be replaced only with a pool.
     if (state == PLUGIN_INSTANTIATION_STATE_ACTIVE ||
         (state == PLUGIN_INSTANTIATION_STATE_INACTIVE && !owner->usesBufferPool()) ||
-        request.count < 0 || request.count > AAP_MAX_BUSES)
+        request.count < 0 || request.count > AAP_MAX_PORTS)
         return false;
     auto plugin = owner->plugin;
-    auto ext = (aap_buses_extension_t*) plugin->get_extension(plugin, AAP_BUSES_EXTENSION_URI);
+    auto ext = (aap_ports_extension_t*) plugin->get_extension(plugin, AAP_PORTS_EXTENSION_URI);
     if (!ext || !ext->apply_layout)
         return false;
     // The current buffers do not match the new layout; process() does not touch them until
@@ -175,18 +175,18 @@ std::string aap::LocalPluginInstance::setupPortBuffers(int32_t frameCount) {
     return {};
 }
 
-void aap::LocalPluginInstance::BusesService::getBusLayoutSnapshot(aap_buses_layout_snapshot_t& snapshot) {
+void aap::LocalPluginInstance::PortsService::getBusLayoutSnapshot(aap_ports_layout_snapshot_t& snapshot) {
     auto plugin = owner->plugin;
     snapshot = {};
     snapshot.generation = owner->bus_layout_generation;
-    auto ext = (aap_buses_extension_t*) plugin->get_extension(plugin, AAP_BUSES_EXTENSION_URI);
+    auto ext = (aap_ports_extension_t*) plugin->get_extension(plugin, AAP_PORTS_EXTENSION_URI);
     if (ext && ext->get_bus_count && ext->get_bus) {
-        snapshot.flags |= AAP_BUSES_LAYOUT_PLUGIN_PROVIDED;
-        // Plugins report audio buses; the framework adds the main event buses.
-        const int32_t maxAudioBuses = AAP_MAX_BUSES - 2;
+        snapshot.flags |= AAP_PORTS_LAYOUT_PLUGIN_PROVIDED;
+        // Plugins report audio ports; the framework adds the main event ports.
+        const int32_t maxAudioPorts = AAP_MAX_PORTS - 2;
         for (auto direction : {AAP_PORT_DIRECTION_INPUT, AAP_PORT_DIRECTION_OUTPUT}) {
             auto n = ext->get_bus_count(ext, plugin, AAP_BUS_KIND_AUDIO, direction);
-            for (int32_t i = 0; i < n && snapshot.count < maxAudioBuses; i++) {
+            for (int32_t i = 0; i < n && snapshot.count < maxAudioPorts; i++) {
                 auto bus = ext->get_bus(ext, plugin, AAP_BUS_KIND_AUDIO, direction, i);
                 bus.kind = AAP_BUS_KIND_AUDIO;
                 bus.direction = direction;
@@ -197,7 +197,7 @@ void aap::LocalPluginInstance::BusesService::getBusLayoutSnapshot(aap_buses_layo
                 if (!bus.layout[0])
                     strncpy(bus.layout, BusInformation::getDefaultLayoutForChannelCount(bus.channel_count).c_str(),
                             AAP_MAX_BUS_LAYOUT_CHARS - 1);
-                snapshot.buses[snapshot.count++] = bus;
+                snapshot.ports[snapshot.count++] = bus;
             }
         }
         for (auto direction : {AAP_PORT_DIRECTION_INPUT, AAP_PORT_DIRECTION_OUTPUT}) {
@@ -208,12 +208,12 @@ void aap::LocalPluginInstance::BusesService::getBusLayoutSnapshot(aap_buses_layo
             bus.role = AAP_BUS_ROLE_MAIN;
             strncpy(bus.name, direction == AAP_PORT_DIRECTION_INPUT ? "Event In" : "Event Out", AAP_MAX_BUS_NAME_CHARS - 1);
             bus.enabled = true;
-            snapshot.buses[snapshot.count++] = bus;
+            snapshot.ports[snapshot.count++] = bus;
         }
     }
-    // Without the plugin's buses extension, the client derives the buses from the legacy port
+    // Without the plugin's ports extension, the client derives the ports from the legacy port
     // configuration just like confirmPorts() does, so we report nothing else.
-    owner->reported_bus_layout = std::make_unique<aap_buses_layout_snapshot_t>(snapshot);
+    owner->reported_bus_layout = std::make_unique<aap_ports_layout_snapshot_t>(snapshot);
 }
 
 void aap::LocalPluginInstance::requestProcessToHost() {
@@ -501,8 +501,8 @@ bool aap::LocalPluginInstance::setupAAPXSInstances() {
         auto urid = getAAPXSRegistry()->items()->getUridMapping()->getUrid(definition.uri);
         host_extension_proxies[urid] = proxy.as_host_extension ? proxy.as_host_extension(&proxy) : nullptr;
     }
-    buses_host_proxy = (aap_buses_host_extension_t*) host_extension_proxies[
-            getAAPXSRegistry()->items()->getUridMapping()->getUrid(AAP_BUSES_EXTENSION_URI)];
+    ports_host_proxy = (aap_ports_host_extension_t*) host_extension_proxies[
+            getAAPXSRegistry()->items()->getUridMapping()->getUrid(AAP_PORTS_EXTENSION_URI)];
     startExtensionWorker();
     return true;
 }

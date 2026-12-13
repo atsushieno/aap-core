@@ -7,7 +7,7 @@
 #include <aap/core/host/plugin-host.h>
 #include <aap/core/host/plugin-instance.h>
 #include <aap/core/plugin-information.h>
-#include <aap/ext/buses.h>
+#include <aap/ext/ports.h>
 #include "plugin-parameter-state.h"
 
 #include <android/log.h>
@@ -27,7 +27,7 @@ namespace {
 // Port indices of every audio channel of the given direction, in bus order.
 std::vector<int32_t> audioPortIndices(aap::PluginInstance* instance, aap_port_direction direction) {
     std::vector<int32_t> ret;
-    for (int32_t b = 0, nb = instance->getNumBuses(AAP_BUS_KIND_AUDIO, direction); b < nb; ++b) {
+    for (int32_t b = 0, nb = instance->getNumPorts(AAP_BUS_KIND_AUDIO, direction); b < nb; ++b) {
         auto bus = instance->getBus(AAP_BUS_KIND_AUDIO, direction, b);
         for (int32_t ch = 0, nc = bus->getChannelCount(); ch < nc; ++ch)
             ret.push_back(bus->getPortIndex(ch));

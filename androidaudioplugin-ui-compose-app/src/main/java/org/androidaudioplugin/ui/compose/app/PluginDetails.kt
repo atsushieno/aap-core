@@ -142,12 +142,12 @@ fun PluginDetailsInstantiated(scope: PluginDetailsScope) {
         // have to be passed to the composable, along with onXxxChanged handlers...
         Column(Modifier.verticalScroll(rememberScrollState())) {
             PluginMetadata(pluginInfo)
-            val buses = listOf(BusInformation.BUS_KIND_AUDIO, BusInformation.BUS_KIND_EVENT).flatMap { kind ->
+            val ports = listOf(BusInformation.BUS_KIND_AUDIO, BusInformation.BUS_KIND_EVENT).flatMap { kind ->
                 listOf(PortInformation.PORT_DIRECTION_INPUT, PortInformation.PORT_DIRECTION_OUTPUT).flatMap { direction ->
                     (0 until instance.getBusCount(kind, direction)).mapNotNull { instance.getBus(kind, direction, it) }
                 }
             }
-            PluginBusList(buses)
+            PluginBusList(ports)
             val ports = (0 until instance.getPortCount()).map { instance.getPort(it) }
             PluginPortList(ports)
 
@@ -377,10 +377,10 @@ fun MidiSettings(midiSettingsFlags: Int, midiSeetingsFlagsChanged: (Int) -> Unit
 }
 
 @Composable
-fun PluginBusList(buses: List<BusInformation>, modifier: Modifier = Modifier) {
+fun PluginBusList(ports: List<BusInformation>, modifier: Modifier = Modifier) {
     var busListExpanded by remember { mutableStateOf(false) }
 
-    Text(text = (if (busListExpanded) "[-]" else "[+]") + " Buses", fontSize = 20.sp, modifier = Modifier
+    Text(text = (if (busListExpanded) "[-]" else "[+]") + " Ports", fontSize = 20.sp, modifier = Modifier
         .padding(vertical = 12.dp)
         .clickable {
             busListExpanded = !busListExpanded
@@ -390,7 +390,7 @@ fun PluginBusList(buses: List<BusInformation>, modifier: Modifier = Modifier) {
         return
 
     Column {
-        for (bus in buses) {
+        for (bus in ports) {
             Row(modifier = Modifier.border(1.dp, Color.LightGray)) {
                 Column {
                     Text(

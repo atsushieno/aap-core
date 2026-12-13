@@ -219,8 +219,8 @@ class NativeRemotePluginInstance(val pluginId: String,
     }
 
     // Invoked on a native worker thread with `AAP_BUSES_CHANGED_*` flags when the plugin changed its buses.
-    fun setBusesChangedListener(listener: java.util.function.IntConsumer?) =
-        setBusesChangedListener(client, pluginId, instanceId, listener)
+    fun setPortsChangedListener(listener: java.util.function.IntConsumer?) =
+        setPortsChangedListener(client, pluginId, instanceId, listener)
 
     // Re-reads the bus layout (when not active); throws `AudioPluginException` on failure.
     // The instance becomes UNPREPARED: call `prepare()` again before `activate()`.
@@ -314,7 +314,7 @@ class NativeRemotePluginInstance(val pluginId: String,
                                     channelCounts: IntArray, layouts: Array<String>) : String?
 
         @JvmStatic
-        external fun setBusesChangedListener(nativeClient: Long, pluginId: String, instanceId: Int, listener: java.util.function.IntConsumer?)
+        external fun setPortsChangedListener(nativeClient: Long, pluginId: String, instanceId: Int, listener: java.util.function.IntConsumer?)
 
         @JvmStatic
         external fun refreshBusLayout(nativeClient: Long, pluginId: String, instanceId: Int) : String?

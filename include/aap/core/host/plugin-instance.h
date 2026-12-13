@@ -60,9 +60,9 @@ namespace aap {
         PluginSharedMemoryStore *shared_memory_store{nullptr};
         const PluginInformation *pluginInfo;
         std::unique_ptr <std::vector<PortInformation>> configured_ports{nullptr};
-        // indexed by busListIndex(); derived from the port list by rebuildBusesFromPorts().
-        std::array<std::vector<BusInformation>, 4> configured_buses{};
-        // port index of the main event bus for each direction, or -1. Read on the processing thread.
+        // indexed by portListIndex(); derived from the port list by rebuildPortsFromPorts().
+        std::array<std::vector<PortInformation>, 4> configured_ports_indexed{};
+        // port index of the main event port for each direction, or -1. Read on the processing thread.
         std::array<int32_t, 2> main_event_port_indices{-1, -1};
         std::unique_ptr <std::vector<ParameterInformation>> cached_parameters{nullptr};
         std::atomic<const std::vector<ParameterInformation>*> published_parameters{nullptr};
@@ -89,14 +89,14 @@ namespace aap {
         // port configuration functions
         void setupPortConfigDefaults();
         void setupPortsViaMetadata();
-        // Builds the port list and the buses from a bus layout that the service determined, in the
+        // Builds the port list and the ports from a port layout that the service determined, in the
         // canonical order (audio inputs, audio outputs, event inputs, event outputs). Both client
         // and service use it so that they agree on the port list. Non-RT.
-        void setupPortsFromBusLayout(const aap_buses_layout_snapshot_t& layout);
+        void setupPortsFromPortLayout(const aap_ports_layout_snapshot_t& layout);
         // Must be called whenever the port list is finalized (non-RT).
-        void rebuildBusesFromPorts();
-        static size_t busListIndex(aap_bus_kind kind, aap_port_direction direction) {
-            return (kind == AAP_BUS_KIND_EVENT ? 2 : 0) + (direction == AAP_PORT_DIRECTION_OUTPUT ? 1 : 0);
+        void rebuildPortsFromPorts();
+        static size_t portListIndex(aap_port_kind kind, aap_port_direction direction) {
+            return (kind == AAP_PORT_KIND_EVENT ? 2 : 0) + (direction == AAP_PORT_DIRECTION_OUTPUT ? 1 : 0);
         }
 
     public:
@@ -156,20 +156,20 @@ namespace aap {
             }
         }
 
-        int32_t getNumBuses(aap_bus_kind kind, aap_port_direction direction) {
-            return (int32_t) configured_buses[busListIndex(kind, direction)].size();
+        int32_t getNumPorts(aap_port_kind kind, aap_port_direction direction) {
+            return (int32_t) configured_ports_indexed[portListIndex(kind, direction)].size();
         }
 
-        const BusInformation *getBus(aap_bus_kind kind, aap_port_direction direction, int32_t index) {
-            auto& list = configured_buses[busListIndex(kind, direction)];
+        const PortInformation *getPort(aap_port_kind kind, aap_port_direction direction, int32_t index) {
+            auto& list = configured_ports_indexed[portListIndex(kind, direction)];
             return 0 <= index && (size_t) index < list.size() ? &list[(size_t) index] : nullptr;
         }
 
-        // True if the port (bus) layout is determined by the plugin's buses extension.
+        // True if the port layout is determined by the plugin's ports extension.
         // Otherwise the legacy port configuration applies.
-        virtual bool isBusMode() { return false; }
+        virtual bool isPortMode() { return false; }
 
-        // Returns the port index of the main event bus buffer, or -1. It is RT-safe.
+        // Returns the port index of the main event port buffer, or -1. It is RT-safe.
         int32_t getMainEventPortIndex(aap_port_direction direction) {
             return main_event_port_indices[direction == AAP_PORT_DIRECTION_OUTPUT ? 1 : 0];
         }
@@ -237,25 +237,25 @@ namespace aap {
         std::array<void*, 256> host_extension_proxies{};
         std::atomic<bool> process_requested_to_host{false};
         // The layout last reported to the client; confirmPorts() configures the ports from it.
-        std::unique_ptr<aap_buses_layout_snapshot_t> reported_bus_layout{};
-        std::atomic<uint32_t> bus_layout_generation{1};
-        // Bus mode: where the port buffers live in the shared memory pool.
+        std::unique_ptr<aap_ports_layout_snapshot_t> reported_port_layout{};
+        std::atomic<uint32_t> port_layout_generation{1};
+        // Port mode: where the port buffers live in the shared memory pool.
         std::unique_ptr<aap_buffer_layout_t> committed_buffer_layout{};
 
-        class BusesService : public xs::BusesServiceHandler {
+        class PortsService : public xs::PortsServiceHandler {
             LocalPluginInstance* owner;
         public:
-            explicit BusesService(LocalPluginInstance* owner) : owner(owner) {}
-            void getBusLayoutSnapshot(aap_buses_layout_snapshot_t& snapshot) override;
+            explicit PortsService(LocalPluginInstance* owner) : owner(owner) {}
+            void getPortLayoutSnapshot(aap_ports_layout_snapshot_t& snapshot) override;
             bool commitBufferLayout(const aap_buffer_layout_t& layout) override;
-            bool applyLayout(const aap_bus_layout_request_t& request) override;
+            bool applyLayout(const aap_port_layout_request_t& request) override;
         };
-        BusesService buses_service{this};
-        // Its existence tells the plugin that aap_buffer_t has the bus accessors. Notifications go to
-        // the host via buses_host_proxy (cached at setupAAPXSInstances(); RT-safe).
-        static void notifyBusesChanged(aap_buses_host_extension_t* ext, AndroidAudioPluginHost* host, uint32_t flags);
-        aap_buses_host_extension_t host_buses{this, notifyBusesChanged};
-        aap_buses_host_extension_t* buses_host_proxy{nullptr};
+        PortsService ports_service{this};
+        // Its existence tells the plugin that aap_buffer_t has the port accessors. Notifications go to
+        // the host via ports_host_proxy (cached at setupAAPXSInstances(); RT-safe).
+        static void notifyPortsChanged(aap_ports_host_extension_t* ext, AndroidAudioPluginHost* host, uint32_t flags);
+        aap_ports_host_extension_t host_ports{this, notifyPortsChanged};
+        aap_ports_host_extension_t* ports_host_proxy{nullptr};
 
         AAPXSMidi2RecipientSession aapxs_midi2_in_session{};
 
@@ -289,17 +289,17 @@ namespace aap {
         void confirmPorts();
 
         // Invoked by AudioPluginInterfaceImpl::beginPrepare(). A prepared (inactive) instance can be
-        // prepared again only in bus mode, with a new buffer pool. Returns an error, or empty.
+        // prepared again only in port mode, with a new buffer pool. Returns an error, or empty.
         std::string beginPrepare();
         // Invoked by AudioPluginInterfaceImpl::endPrepare(), before prepare(). Returns an error, or empty.
         std::string setupPortBuffers(int32_t frameCount);
-        // Bus mode: the port buffers live in one shared memory pool.
+        // Port mode: the port buffers live in one shared memory pool.
         bool usesBufferPool() const { return committed_buffer_layout != nullptr; }
 
         // The client asked for the layout; an older client never does.
-        bool isBusMode() override { return reported_bus_layout != nullptr; }
-        // Answers the framework-level buses AAPXS requests.
-        xs::BusesServiceHandler* getBusesServiceHandler() { return &buses_service; }
+        bool isPortMode() override { return reported_port_layout != nullptr; }
+        // Answers the framework-level ports AAPXS requests.
+        xs::PortsServiceHandler* getPortsServiceHandler() { return &ports_service; }
         // While offline, process() waits for control work instead of emitting a silent block.
         void setOfflineRendering(bool offline) { offline_rendering.store(offline, std::memory_order_release); }
 
@@ -410,34 +410,34 @@ namespace aap {
         // It is performed after endCreate() and beginPrepare(), to configure ports using relevant AAP extensions.
         void configurePorts();
 
-        // Asks the plugin to change its bus layout (only when it is not active). On success, the
-        // ports and buses are updated, and the instance becomes UNPREPARED: call prepare() again
+        // Asks the plugin to change its port layout (only when it is not active). On success, the
+        // ports and ports are updated, and the instance becomes UNPREPARED: call prepare() again
         // (with new buffers) before activate(). Returns an error, or empty.
-        std::string applyBusLayout(const aap_bus_layout_request_t& request);
+        std::string applyPortLayout(const aap_port_layout_request_t& request);
 
-        // The plugin declares the buses extension in its metadata.
-        bool isBusMode() override { return pluginInfo->hasExtension(AAP_BUSES_EXTENSION_URI); }
+        // The plugin declares the ports extension in its metadata.
+        bool isPortMode() override { return pluginInfo->hasExtension(AAP_PORTS_EXTENSION_URI); }
     private:
-        // The generation of the plugin-provided bus layout, or 0.
-        uint32_t bus_layout_generation{0};
-        std::mutex buses_changed_handler_mutex{};
-        std::function<void(uint32_t flags)> buses_changed_handler{};
+        // The generation of the plugin-provided port layout, or 0.
+        uint32_t port_layout_generation{0};
+        std::mutex ports_changed_handler_mutex{};
+        std::function<void(uint32_t flags)> ports_changed_handler{};
         // Changes notified while no handler was set, delivered to the next handler.
-        uint32_t pending_buses_changes{0};
+        uint32_t pending_ports_changes{0};
         // Running handler calls; replacing the handler waits for them.
-        int32_t buses_changed_calls{0};
-        std::condition_variable buses_changed_calls_done{};
-        void callBusesChangedHandler(const std::function<void(uint32_t flags)>& handler, uint32_t flags);
-        std::string reloadBusLayout(xs::BusesClientAAPXS* buses);
+        int32_t ports_changed_calls{0};
+        std::condition_variable ports_changed_calls_done{};
+        void callPortsChangedHandler(const std::function<void(uint32_t flags)>& handler, uint32_t flags);
+        std::string reloadPortLayout(xs::PortsClientAAPXS* ports);
     public:
-        // Invoked on the extension worker when the plugin changed its bus names or layout
-        // (AAP_BUSES_CHANGED_*). The host calls refreshBusLayout() and prepare() when it is not active.
+        // Invoked on the extension worker when the plugin changed its port names or layout
+        // (AAP_PORTS_CHANGED_*). The host calls refreshPortLayout() and prepare() when it is not active.
         // Changes notified before a handler is set are delivered to it on the calling thread.
         // Returns after any call to the previous handler (on other threads) has finished.
-        void setBusesChangedHandler(std::function<void(uint32_t flags)> handler);
-        void dispatchBusesChanged(uint32_t flags);
-        // Re-reads the bus layout (when not active). The instance becomes UNPREPARED. Returns an error, or empty.
-        std::string refreshBusLayout();
+        void setPortsChangedHandler(std::function<void(uint32_t flags)> handler);
+        void dispatchPortsChanged(uint32_t flags);
+        // Re-reads the port layout (when not active). The instance becomes UNPREPARED. Returns an error, or empty.
+        std::string refreshPortLayout();
 
 
         inline AndroidAudioPlugin *getPlugin() { return plugin; }

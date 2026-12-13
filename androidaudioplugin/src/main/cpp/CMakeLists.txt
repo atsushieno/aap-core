@@ -24,7 +24,7 @@ set (androidaudioplugin_SOURCES
 	"core/hosting/plugin-connections.cpp"
 	"core/hosting/plugin-information-registry.cpp"
 	"core/aapxs/aapxs-runtime.cpp"
-	"core/aapxs/buses-aapxs.cpp"
+	"core/aapxs/ports-aapxs.cpp"
 	"core/aapxs/gui-aapxs.cpp"
 	"core/aapxs/midi-aapxs.cpp"
 	"core/aapxs/offline-rendering-aapxs.cpp"

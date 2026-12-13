@@ -12,7 +12,7 @@
 #include "midi-aapxs.h"
 #include "gui-aapxs.h"
 #include "urid-aapxs.h"
-#include "buses-aapxs.h"
+#include "ports-aapxs.h"
 #include "offline-rendering-aapxs.h"
 #include "tail-aapxs.h"
 #include "latency-aapxs.h"
@@ -93,7 +93,7 @@ namespace aap::xs {
         StateClientAAPXS* state{nullptr};
         GuiClientAAPXS* gui{nullptr};
         UridClientAAPXS* urid{nullptr};
-        BusesClientAAPXS* buses{nullptr};
+        PortsClientAAPXS* ports{nullptr};
         OfflineRenderingClientAAPXS* offline_rendering{nullptr};
         TailClientAAPXS* tail{nullptr};
         LatencyClientAAPXS* latency{nullptr};
@@ -124,15 +124,15 @@ namespace aap::xs {
             state = dynamic_cast<StateClientAAPXS*>(borrow(AAP_STATE_EXTENSION_URI));
             gui = dynamic_cast<GuiClientAAPXS*>(borrow(AAP_GUI_EXTENSION_URI));
             urid = dynamic_cast<UridClientAAPXS*>(borrow(AAP_URID_EXTENSION_URI));
-            buses = dynamic_cast<BusesClientAAPXS*>(borrow(AAP_BUSES_EXTENSION_URI));
+            ports = dynamic_cast<PortsClientAAPXS*>(borrow(AAP_PORTS_EXTENSION_URI));
             offline_rendering = dynamic_cast<OfflineRenderingClientAAPXS*>(borrow(AAP_OFFLINE_RENDERING_EXTENSION_URI));
             tail = dynamic_cast<TailClientAAPXS*>(borrow(AAP_TAIL_EXTENSION_URI));
             latency = dynamic_cast<LatencyClientAAPXS*>(borrow(AAP_LATENCY_EXTENSION_URI));
             initialized = true;
         }
 
-        // Buses (framework-level; there is no corresponding plugin C extension proxy)
-        BusesClientAAPXS* getBuses() { return buses; }
+        // Ports (framework-level; there is no corresponding plugin C extension proxy)
+        PortsClientAAPXS* getPorts() { return ports; }
 
         // URID
         void map(uint8_t uridValue, const char* uri) { if (urid) urid->map(uridValue, uri); }

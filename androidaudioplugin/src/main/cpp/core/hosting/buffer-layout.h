@@ -2,7 +2,7 @@
 #define AAP_CORE_BUFFER_LAYOUT_H
 
 #include <string>
-#include "aap/core/aapxs/buses-aapxs.h"
+#include "aap/core/aapxs/ports-aapxs.h"
 
 namespace aap { class PluginInstance; }
 

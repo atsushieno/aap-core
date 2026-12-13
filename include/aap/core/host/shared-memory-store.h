@@ -26,20 +26,20 @@ namespace aap {
         static inline int32_t aap_buffer_get_buffer_size(aap_buffer_t* self, int32_t index) {
             return ((AbstractPluginBuffer*) self->impl)->getBufferSize(index);
         }
-        static inline int32_t aap_buffer_get_bus_count(aap_buffer_t* self, aap_bus_kind kind, aap_port_direction direction) {
-            return ((AbstractPluginBuffer*) self->impl)->getBusCount(kind, direction);
+        static inline int32_t aap_buffer_get_port_count(aap_buffer_t* self, aap_port_kind kind, aap_port_direction direction) {
+            return ((AbstractPluginBuffer*) self->impl)->getPortCount(kind, direction);
         }
-        static inline int32_t aap_buffer_get_audio_channel_count(aap_buffer_t* self, aap_port_direction direction, int32_t busIndex) {
-            return ((AbstractPluginBuffer*) self->impl)->getAudioChannelCount(direction, busIndex);
+        static inline int32_t aap_buffer_get_audio_channel_count(aap_buffer_t* self, aap_port_direction direction, int32_t portIndex) {
+            return ((AbstractPluginBuffer*) self->impl)->getAudioChannelCount(direction, portIndex);
         }
-        static inline float** aap_buffer_get_audio_channels(aap_buffer_t* self, aap_port_direction direction, int32_t busIndex) {
-            return ((AbstractPluginBuffer*) self->impl)->getAudioChannels(direction, busIndex);
+        static inline float** aap_buffer_get_audio_channels(aap_buffer_t* self, aap_port_direction direction, int32_t portIndex) {
+            return ((AbstractPluginBuffer*) self->impl)->getAudioChannels(direction, portIndex);
         }
-        static inline void* aap_buffer_get_event_buffer(aap_buffer_t* self, aap_port_direction direction, int32_t busIndex) {
-            return ((AbstractPluginBuffer*) self->impl)->getEventBuffer(direction, busIndex);
+        static inline void* aap_buffer_get_event_buffer(aap_buffer_t* self, aap_port_direction direction, int32_t portIndex) {
+            return ((AbstractPluginBuffer*) self->impl)->getEventBuffer(direction, portIndex);
         }
-        static inline int32_t aap_buffer_get_event_buffer_capacity(aap_buffer_t* self, aap_port_direction direction, int32_t busIndex) {
-            return ((AbstractPluginBuffer*) self->impl)->getEventBufferCapacity(direction, busIndex);
+        static inline int32_t aap_buffer_get_event_buffer_capacity(aap_buffer_t* self, aap_port_direction direction, int32_t portIndex) {
+            return ((AbstractPluginBuffer*) self->impl)->getEventBufferCapacity(direction, portIndex);
         }
 
     protected:
@@ -59,12 +59,12 @@ namespace aap {
         virtual int32_t getPortContentType(int32_t portIndex) = 0;
         virtual int32_t getPortDirection(int32_t portIndex) = 0;
 
-        // bus views (see aap_buffer_t). They must be RT-safe.
-        virtual int32_t getBusCount(aap_bus_kind kind, aap_port_direction direction) { return 0; }
-        virtual int32_t getAudioChannelCount(aap_port_direction direction, int32_t busIndex) { return 0; }
-        virtual float** getAudioChannels(aap_port_direction direction, int32_t busIndex) { return nullptr; }
-        virtual void* getEventBuffer(aap_port_direction direction, int32_t busIndex) { return nullptr; }
-        virtual int32_t getEventBufferCapacity(aap_port_direction direction, int32_t busIndex) { return 0; }
+        // port views (see aap_buffer_t). They must be RT-safe.
+        virtual int32_t getPortCount(aap_port_kind kind, aap_port_direction direction) { return 0; }
+        virtual int32_t getAudioChannelCount(aap_port_direction direction, int32_t portIndex) { return 0; }
+        virtual float** getAudioChannels(aap_port_direction direction, int32_t portIndex) { return nullptr; }
+        virtual void* getEventBuffer(aap_port_direction direction, int32_t portIndex) { return nullptr; }
+        virtual int32_t getEventBufferCapacity(aap_port_direction direction, int32_t portIndex) { return 0; }
 
         bool initialize(int32_t numPorts, int32_t numFrames);
 
@@ -74,7 +74,7 @@ namespace aap {
             pub.num_frames = aap_buffer_num_frames;
             pub.get_buffer = aap_buffer_get_buffer;
             pub.get_buffer_size = aap_buffer_get_buffer_size;
-            pub.get_bus_count = aap_buffer_get_bus_count;
+            pub.get_port_count = aap_buffer_get_port_count;
             pub.get_audio_channel_count = aap_buffer_get_audio_channel_count;
             pub.get_audio_channels = aap_buffer_get_audio_channels;
             pub.get_event_buffer = aap_buffer_get_event_buffer;
@@ -109,18 +109,18 @@ namespace aap {
         // false if the buffers point into a pool that is mapped (and unmapped) by its owner.
         bool owns_mappings{true};
 
-        // Per bus, for each (kind, direction), built by rebuildBusViews().
-        struct BusView {
+        // Per port, for each (kind, direction), built by rebuildPortViews().
+        struct PortView {
             std::vector<float*> channels{};
             int32_t event_port{-1};
         };
-        std::array<std::vector<BusView>, 4> bus_views{};
-        static size_t viewListIndex(aap_bus_kind kind, aap_port_direction direction) {
-            return (kind == AAP_BUS_KIND_EVENT ? 2 : 0) + (direction == AAP_PORT_DIRECTION_OUTPUT ? 1 : 0);
+        std::array<std::vector<PortView>, 4> port_views{};
+        static size_t viewListIndex(aap_port_kind kind, aap_port_direction direction) {
+            return (kind == AAP_PORT_KIND_EVENT ? 2 : 0) + (direction == AAP_PORT_DIRECTION_OUTPUT ? 1 : 0);
         }
-        BusView* getBusView(aap_bus_kind kind, aap_port_direction direction, int32_t busIndex) {
-            auto& list = bus_views[viewListIndex(kind, direction)];
-            return 0 <= busIndex && (size_t) busIndex < list.size() ? &list[(size_t) busIndex] : nullptr;
+        PortView* getPortView(aap_port_kind kind, aap_port_direction direction, int32_t portIndex) {
+            auto& list = port_views[viewListIndex(kind, direction)];
+            return 0 <= portIndex && (size_t) portIndex < list.size() ? &list[(size_t) portIndex] : nullptr;
         }
 
     public:
@@ -130,41 +130,41 @@ namespace aap {
         int32_t getPortDirection(int32_t portIndex) override { return instance->getPort(portIndex)->getPortDirection(); }
 
         // Must be called after the buffers are assigned (non-RT).
-        void rebuildBusViews() {
-            for (auto kind : {AAP_BUS_KIND_AUDIO, AAP_BUS_KIND_EVENT})
+        void rebuildPortViews() {
+            for (auto kind : {AAP_PORT_KIND_AUDIO, AAP_PORT_KIND_EVENT})
                 for (auto direction : {AAP_PORT_DIRECTION_INPUT, AAP_PORT_DIRECTION_OUTPUT}) {
-                    auto& list = bus_views[viewListIndex(kind, direction)];
+                    auto& list = port_views[viewListIndex(kind, direction)];
                     list.clear();
-                    for (int32_t b = 0, n = instance->getNumBuses(kind, direction); b < n; b++) {
-                        auto bus = instance->getBus(kind, direction, b);
-                        BusView view{};
-                        if (kind == AAP_BUS_KIND_AUDIO) {
-                            for (int32_t ch = 0, nc = bus->getChannelCount(); ch < nc; ch++)
-                                view.channels.emplace_back((float*) getBuffer(bus->getPortIndex(ch)));
+                    for (int32_t b = 0, n = instance->getNumPorts(kind, direction); b < n; b++) {
+                        auto port = instance->getPort(kind, direction, b);
+                        PortView view{};
+                        if (kind == AAP_PORT_KIND_AUDIO) {
+                            for (int32_t ch = 0, nc = port->getChannelCount(); ch < nc; ch++)
+                                view.channels.emplace_back((float*) getBuffer(port->getPortIndex(ch)));
                         } else
-                            view.event_port = bus->getPortIndex();
+                            view.event_port = port->getPortIndex();
                         list.emplace_back(std::move(view));
                     }
                 }
         }
 
-        int32_t getBusCount(aap_bus_kind kind, aap_port_direction direction) override {
-            return (int32_t) bus_views[viewListIndex(kind, direction)].size();
+        int32_t getPortCount(aap_port_kind kind, aap_port_direction direction) override {
+            return (int32_t) port_views[viewListIndex(kind, direction)].size();
         }
-        int32_t getAudioChannelCount(aap_port_direction direction, int32_t busIndex) override {
-            auto view = getBusView(AAP_BUS_KIND_AUDIO, direction, busIndex);
+        int32_t getAudioChannelCount(aap_port_direction direction, int32_t portIndex) override {
+            auto view = getPortView(AAP_PORT_KIND_AUDIO, direction, portIndex);
             return view ? (int32_t) view->channels.size() : 0;
         }
-        float** getAudioChannels(aap_port_direction direction, int32_t busIndex) override {
-            auto view = getBusView(AAP_BUS_KIND_AUDIO, direction, busIndex);
+        float** getAudioChannels(aap_port_direction direction, int32_t portIndex) override {
+            auto view = getPortView(AAP_PORT_KIND_AUDIO, direction, portIndex);
             return view && !view->channels.empty() ? view->channels.data() : nullptr;
         }
-        void* getEventBuffer(aap_port_direction direction, int32_t busIndex) override {
-            auto view = getBusView(AAP_BUS_KIND_EVENT, direction, busIndex);
+        void* getEventBuffer(aap_port_direction direction, int32_t portIndex) override {
+            auto view = getPortView(AAP_PORT_KIND_EVENT, direction, portIndex);
             return view ? getBuffer(view->event_port) : nullptr;
         }
-        int32_t getEventBufferCapacity(aap_port_direction direction, int32_t busIndex) override {
-            auto view = getBusView(AAP_BUS_KIND_EVENT, direction, busIndex);
+        int32_t getEventBufferCapacity(aap_port_direction direction, int32_t portIndex) override {
+            auto view = getPortView(AAP_PORT_KIND_EVENT, direction, portIndex);
             return view ? getBufferSize(view->event_port) : 0;
         }
 
@@ -215,7 +215,7 @@ namespace aap {
         std::unique_ptr<SharedMemoryPluginBuffer> port_buffer{nullptr};
         std::map<std::string,int32_t> extension_uri_to_index{};
 
-        // Bus mode: all the port buffers live in one shared memory pool (see aap_buffer_layout_t).
+        // Port mode: all the port buffers live in one shared memory pool (see aap_buffer_layout_t).
         struct BufferPool {
             int32_t fd{-1};
             void* mapping{nullptr};
@@ -244,7 +244,7 @@ namespace aap {
                 buffer->setBuffer(i, (uint8_t*) mapping + layout.entries[i].offset);
                 buffer->setBufferSize(i, (int32_t) layout.entries[i].size);
             }
-            buffer->rebuildBusViews();
+            buffer->rebuildPortViews();
             return buffer;
         }
 
@@ -373,7 +373,7 @@ namespace aap {
     class ClientPluginSharedMemoryStore : public PluginSharedMemoryStore {
     public:
         [[nodiscard]] int32_t allocateClientBuffer(size_t numPorts, size_t numFrames, aap::PluginInstance& instance, size_t defaultControllBytesPerBlock);
-        // Bus mode: allocates a new pool for the layout, replacing the current port buffers.
+        // Port mode: allocates a new pool for the layout, replacing the current port buffers.
         [[nodiscard]] int32_t allocateClientBufferPool(const aap_buffer_layout_t& layout, aap::PluginInstance& instance);
     };
 
@@ -381,7 +381,7 @@ namespace aap {
     public:
         [[nodiscard]] int32_t allocateServiceBuffer(std::vector<int32_t>& clientFDs, size_t numFrames, aap::PluginInstance& instance, size_t defaultControllBytesPerBlock);
 
-        // Bus mode: maps the pool FD passed by prepareMemory(0, ...) after validating the layout.
+        // Port mode: maps the pool FD passed by prepareMemory(0, ...) after validating the layout.
         // Returns an error, or empty.
         [[nodiscard]] std::string completeServicePoolInitialization(const aap_buffer_layout_t& layout, int32_t frameCount, aap::PluginInstance& instance);
 

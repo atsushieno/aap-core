@@ -10,9 +10,7 @@ extern "C" {
 enum aap_content_type {
     AAP_CONTENT_TYPE_UNDEFINED = 0,
     AAP_CONTENT_TYPE_AUDIO = 1,
-    AAP_CONTENT_TYPE_MIDI = 2,
-    // FIXME: we will remove it. There will be only one MIDI port that would switch
-    //  between MIDI2 and MIDI1, using MIDI-CI Set New Protocol.
+    // AAP_CONTENT_TYPE_MIDI = 2, deprecated and removed before AAP 1.0 stable.
     AAP_CONTENT_TYPE_MIDI2 = 3,
 };
 
@@ -21,18 +19,18 @@ enum aap_port_direction {
     AAP_PORT_DIRECTION_OUTPUT
 };
 
-// A bus is a logical connection that groups buffers: an audio bus has one buffer per channel,
-// and an event bus has one UMP buffer.
-enum aap_bus_kind {
-    AAP_BUS_KIND_AUDIO = 1,
-    AAP_BUS_KIND_EVENT = 2
+// A port is a logical connection that groups buffers: an audio port has buffers, where one buffer maps to a channel,
+// and an event port has one UMP buffer.
+enum aap_port_kind {
+    AAP_PORT_KIND_AUDIO = 1,
+    AAP_PORT_KIND_EVENT = 2
 };
 
-// There is at most one MAIN bus for each kind and direction, and it is always at index 0.
-// AUX buses cover sidechains and extra outputs.
-enum aap_bus_role {
-    AAP_BUS_ROLE_MAIN = 0,
-    AAP_BUS_ROLE_AUX = 1
+// There is at most one MAIN port for each kind and direction, and it is always at index 0.
+// AUX ports cover sidechains and extra outputs.
+enum aap_port_role {
+    AAP_PORT_ROLE_MAIN = 0,
+    AAP_PORT_ROLE_AUX = 1
 };
 
 typedef struct aap_plugin_info_port aap_plugin_info_port_t;

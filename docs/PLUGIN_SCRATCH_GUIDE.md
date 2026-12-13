@@ -90,9 +90,9 @@ This is the entire content for bare bone project:
 
 Give appropriate name, category, developer, and unique-id.
 For `category` attribute, specify `Instrument` if it is.
-An `Effect` gets stereo audio input and output buses, and an `Instrument` gets a stereo
-audio output bus. If you need other audio buses, implement the buses extension
-(`aap/ext/buses.h`) and declare it in `<extensions>`.
+An `Effect` gets stereo audio input and output ports, and an `Instrument` gets a stereo
+audio output bus. If you need other audio ports, implement the ports extension
+(`aap/ext/ports.h`) and declare it in `<extensions>`.
 The `library` name should be indicated at `CMakeLists.txt` in the project.
 
 For `parameter`, `id` is an integer.

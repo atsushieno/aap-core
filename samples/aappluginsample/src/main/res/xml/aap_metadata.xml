@@ -39,7 +39,7 @@
       <extension uri="urn://androidaudioplugin.org/extensions/midi2/v3" />
       <extension uri="urn://androidaudioplugin.org/extensions/parameters/v4" />
       <extension uri="urn://androidaudioplugin.org/extensions/gui/v3" />
-      <extension uri="urn://androidaudioplugin.org/extensions/buses/v1" />
+      <extension uri="urn://androidaudioplugin.org/extensions/ports/v1" />
     </extensions>
   </plugin>
 

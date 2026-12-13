@@ -95,7 +95,7 @@ namespace aap {
         // While the plugin is being prepared again (its buses changed), processAudio() skips it.
         std::atomic<bool> reconfiguring{false};
         std::atomic<int32_t> processing{0};
-        void onBusesChanged(uint32_t flags);
+        void onPortsChanged(uint32_t flags);
 
     public:
         AudioPluginNode(AudioGraph* ownerGraph, RemotePluginInstance* plugin) :

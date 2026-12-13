@@ -21,7 +21,7 @@ For quick look, these are the Standard Extensions that had existed since AAPXS v
 - `state.h` : state support
 - `presets.h` : presets support
 - `gui.h` : GUI support
-- `buses.h` : audio and event buses (added after AAPXS v1)
+- `ports.h` : audio and event ports
 - `offline-rendering.h` : tells the plugin whether it renders in realtime or offline (added after AAPXS v1)
 - `tail.h` : reports how long the plugin keeps producing output after its input becomes silent (added after AAPXS v1)
 - `latency.h` : reports how many samples the plugin delays its output (added after AAPXS v1)

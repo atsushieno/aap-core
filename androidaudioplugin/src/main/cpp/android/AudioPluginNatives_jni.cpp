@@ -412,7 +412,7 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_setParameterLayou
 
 extern "C"
 JNIEXPORT void JNICALL
-Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_setBusesChangedListener(JNIEnv *env,
+Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_setPortsChangedListener(JNIEnv *env,
                                                                                       jclass clazz,
                                                                                       jlong nativeClient,
                                                                                       jstring pluginId,
@@ -422,12 +422,12 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_setBusesChangedLi
     if (!instance)
         return;
     if (!listener) {
-        instance->setBusesChangedHandler({});
+        instance->setPortsChangedHandler({});
         return;
     }
-    // A java.util.function.IntConsumer, invoked with AAP_BUSES_CHANGED_* flags.
+    // A java.util.function.IntConsumer, invoked with AAP_PORTS_CHANGED_* flags.
     auto holder = std::make_shared<JavaParameterLayoutListener>(env, listener);
-    instance->setBusesChangedHandler([holder](uint32_t flags) {
+    instance->setPortsChangedHandler([holder](uint32_t flags) {
         JavaParameterLayoutListener::withJNIEnv([&](JNIEnv* jni) {
             auto klass = jni->GetObjectClass(holder->listener);
             jni->CallVoidMethod(holder->listener, jni->GetMethodID(klass, "accept", "(I)V"), (jint) flags);
@@ -1060,14 +1060,14 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_applyBusLayout(JN
     if (!instance)
         return env->NewStringUTF("instance not found");
     aap_bus_layout_request_t request{};
-    request.count = std::min((int32_t) env->GetArrayLength(ids), (int32_t) AAP_MAX_BUSES);
+    request.count = std::min((int32_t) env->GetArrayLength(ids), (int32_t) AAP_MAX_PORTS);
     for (jint i = 0; i < request.count; i++) {
         jint id, channels;
         jboolean isEnabled;
         env->GetIntArrayRegion(ids, i, 1, &id);
         env->GetBooleanArrayRegion(enabled, i, 1, &isEnabled);
         env->GetIntArrayRegion(channelCounts, i, 1, &channels);
-        auto& bus = request.buses[i];
+        auto& bus = request.ports[i];
         bus.id = (uint32_t) id;
         bus.enabled = isEnabled;
         bus.channel_count = channels;
@@ -1092,7 +1092,7 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_getBusCount(JNIEn
                                                                            jint kind,
                                                                            jint direction) {
     auto instance = getClientInstance(env, nativeClient, pluginId, instanceId);
-    return instance ? instance->getNumBuses((aap_bus_kind) kind, (aap_port_direction) direction) : 0;
+    return instance ? instance->getNumPorts((aap_bus_kind) kind, (aap_port_direction) direction) : 0;
 }
 
 extern "C"

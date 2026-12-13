@@ -1,29 +1,29 @@
-#include "aap/core/aapxs/buses-aapxs.h"
+#include "aap/core/aapxs/ports-aapxs.h"
 #include "aap/core/host/plugin-instance.h"
 #include <stdexcept>
 
-void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_plugin_aapxs_request(
+void aap::xs::AAPXSDefinition_Ports::aapxs_ports_process_incoming_plugin_aapxs_request(
         struct AAPXSDefinition *feature, AAPXSRecipientInstance *aapxsInstance,
         AndroidAudioPlugin *plugin, AAPXSRequestContext *request) {
     (void) feature;
     (void) plugin;
     // The recipient's host context is always the LocalPluginInstance (see setupAAPXSInstances()).
-    auto handler = static_cast<aap::LocalPluginInstance*>(aapxsInstance->host_context)->getBusesServiceHandler();
+    auto handler = static_cast<aap::LocalPluginInstance*>(aapxsInstance->host_context)->getPortsServiceHandler();
     auto* data = request->serialization;
     switch (request->opcode) {
-        case OPCODE_BUSES_GET_LAYOUT: {
-            if (!data || !data->data || data->data_capacity < sizeof(aap_buses_layout_snapshot_t)) {
+        case OPCODE_PORTS_GET_LAYOUT: {
+            if (!data || !data->data || data->data_capacity < sizeof(aap_ports_layout_snapshot_t)) {
                 if (data)
                     data->data_size = 0;
                 break;
             }
-            aap_buses_layout_snapshot_t snapshot{};
+            aap_ports_layout_snapshot_t snapshot{};
             handler->getBusLayoutSnapshot(snapshot);
             memcpy(data->data, &snapshot, sizeof(snapshot));
             data->data_size = sizeof(snapshot);
             break;
         }
-        case OPCODE_BUSES_COMMIT_BUFFER_LAYOUT: {
+        case OPCODE_PORTS_COMMIT_BUFFER_LAYOUT: {
             int32_t accepted = 0;
             // Like other extensions, do not depend on the request size; it is not available on
             // every transport.
@@ -38,7 +38,7 @@ void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_plugin_aapxs_r
             }
             break;
         }
-        case OPCODE_BUSES_APPLY_LAYOUT: {
+        case OPCODE_PORTS_APPLY_LAYOUT: {
             int32_t accepted = 0;
             if (data && data->data && data->data_capacity >= sizeof(aap_bus_layout_request_t)) {
                 aap_bus_layout_request_t layoutRequest{};
@@ -59,18 +59,18 @@ void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_plugin_aapxs_r
     aapxsInstance->send_aapxs_reply(aapxsInstance, request);
 }
 
-void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_host_aapxs_request(
+void aap::xs::AAPXSDefinition_Ports::aapxs_ports_process_incoming_host_aapxs_request(
         struct AAPXSDefinition *feature, AAPXSRecipientInstance *aapxsInstance,
         AndroidAudioPluginHost *host, AAPXSRequestContext *request) {
-    auto ext = (aap_buses_host_extension_t*) host->get_extension(host, AAP_BUSES_EXTENSION_URI);
+    auto ext = (aap_ports_host_extension_t*) host->get_extension(host, AAP_PORTS_EXTENSION_URI);
     switch (request->opcode) {
         case OPCODE_NOTIFY_BUS_NAMES_CHANGED:
             if (ext)
-                ext->notify_buses_changed(ext, host, AAP_BUSES_CHANGED_NAMES);
+                ext->notify_ports_changed(ext, host, AAP_PORTS_CHANGED_NAMES);
             break;
         case OPCODE_NOTIFY_BUS_LAYOUT_CHANGED:
             if (ext)
-                ext->notify_buses_changed(ext, host, AAP_BUSES_CHANGED_LAYOUT);
+                ext->notify_ports_changed(ext, host, AAP_PORTS_CHANGED_LAYOUT);
             break;
         default:
             break;
@@ -78,50 +78,50 @@ void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_host_aapxs_req
     aapxsInstance->send_aapxs_reply(aapxsInstance, request);
 }
 
-AAPXSExtensionServiceProxy aap::xs::AAPXSDefinition_Buses::aapxs_buses_get_host_proxy(
+AAPXSExtensionServiceProxy aap::xs::AAPXSDefinition_Ports::aapxs_ports_get_host_proxy(
         struct AAPXSDefinition *feature, AAPXSInitiatorInstance *aapxsInstance,
         AAPXSSerializationContext *serialization) {
-    return AAPXSExtensionServiceProxy{aapxsInstance->aapxs_context, aapxs_buses_as_host_extension};
+    return AAPXSExtensionServiceProxy{aapxsInstance->aapxs_context, aapxs_ports_as_host_extension};
 }
 
-void aap::xs::BusesServiceAAPXS::notifyBusesChanged(uint32_t flags) {
-    if (flags & AAP_BUSES_CHANGED_NAMES)
+void aap::xs::PortsServiceAAPXS::notifyPortsChanged(uint32_t flags) {
+    if (flags & AAP_PORTS_CHANGED_NAMES)
         fireVoidFunctionAndForget(OPCODE_NOTIFY_BUS_NAMES_CHANGED);
-    if (flags & AAP_BUSES_CHANGED_LAYOUT)
+    if (flags & AAP_PORTS_CHANGED_LAYOUT)
         fireVoidFunctionAndForget(OPCODE_NOTIFY_BUS_LAYOUT_CHANGED);
 }
 
-void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_plugin_aapxs_reply(
+void aap::xs::AAPXSDefinition_Ports::aapxs_ports_process_incoming_plugin_aapxs_reply(
         struct AAPXSDefinition *feature, AAPXSInitiatorInstance *aapxsInstance,
         AndroidAudioPlugin *plugin, AAPXSRequestContext *request) {
     if (request->callback != nullptr)
         request->callback(request->callback_user_data, plugin);
 }
 
-void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_host_aapxs_reply(
+void aap::xs::AAPXSDefinition_Ports::aapxs_ports_process_incoming_host_aapxs_reply(
         struct AAPXSDefinition *feature, AAPXSInitiatorInstance *aapxsInstance,
         AndroidAudioPluginHost *host, AAPXSRequestContext *request) {
     if (request->callback != nullptr)
         request->callback(request->callback_user_data, host);
 }
 
-aap::Result<aap_buses_layout_snapshot_t> aap::xs::BusesClientAAPXS::getLayout() {
+aap::Result<aap_ports_layout_snapshot_t> aap::xs::PortsClientAAPXS::getLayout() {
     if (aap::RealtimeScope::isActive()) return {{}, "RT caller"};
     std::string error{};
-    auto result = callAndWait<aap_buses_layout_snapshot_t>(OPCODE_BUSES_GET_LAYOUT, nullptr, 0,
+    auto result = callAndWait<aap_ports_layout_snapshot_t>(OPCODE_PORTS_GET_LAYOUT, nullptr, 0,
         [&error](AAPXSSerializationContext* ctx) {
-            aap_buses_layout_snapshot_t snapshot{};
+            aap_ports_layout_snapshot_t snapshot{};
             if (!ctx || !ctx->data || ctx->data_size < sizeof(snapshot) || ctx->data_capacity < sizeof(snapshot)) {
-                error = "short buses layout reply";
+                error = "short ports layout reply";
                 return snapshot;
             }
             memcpy(&snapshot, ctx->data, sizeof(snapshot));
-            if (snapshot.count < 0 || snapshot.count > AAP_MAX_BUSES) {
+            if (snapshot.count < 0 || snapshot.count > AAP_MAX_PORTS) {
                 error = "invalid bus count";
                 snapshot.count = 0;
             }
             return snapshot;
-        }, sizeof(aap_buses_layout_snapshot_t));
+        }, sizeof(aap_ports_layout_snapshot_t));
     if (!result.isOk())
         return result;
     if (!error.empty())
@@ -129,9 +129,9 @@ aap::Result<aap_buses_layout_snapshot_t> aap::xs::BusesClientAAPXS::getLayout() 
     return result;
 }
 
-aap::Result<bool> aap::xs::BusesClientAAPXS::commitBufferLayout(const aap_buffer_layout_t& layout) {
+aap::Result<bool> aap::xs::PortsClientAAPXS::commitBufferLayout(const aap_buffer_layout_t& layout) {
     if (aap::RealtimeScope::isActive()) return {false, "RT caller"};
-    auto result = callAndWait<int32_t>(OPCODE_BUSES_COMMIT_BUFFER_LAYOUT, &layout, sizeof(layout),
+    auto result = callAndWait<int32_t>(OPCODE_PORTS_COMMIT_BUFFER_LAYOUT, &layout, sizeof(layout),
         [](AAPXSSerializationContext* ctx) {
             int32_t accepted = 0;
             if (ctx && ctx->data && ctx->data_size >= sizeof(accepted) && ctx->data_capacity >= sizeof(accepted))
@@ -145,9 +145,9 @@ aap::Result<bool> aap::xs::BusesClientAAPXS::commitBufferLayout(const aap_buffer
     return {true, ""};
 }
 
-aap::Result<bool> aap::xs::BusesClientAAPXS::applyLayout(const aap_bus_layout_request_t& request) {
+aap::Result<bool> aap::xs::PortsClientAAPXS::applyLayout(const aap_bus_layout_request_t& request) {
     if (aap::RealtimeScope::isActive()) return {false, "RT caller"};
-    auto result = callAndWait<int32_t>(OPCODE_BUSES_APPLY_LAYOUT, &request, sizeof(request),
+    auto result = callAndWait<int32_t>(OPCODE_PORTS_APPLY_LAYOUT, &request, sizeof(request),
         [](AAPXSSerializationContext* ctx) {
             int32_t accepted = 0;
             if (ctx && ctx->data && ctx->data_size >= sizeof(accepted) && ctx->data_capacity >= sizeof(accepted))
