@@ -11,7 +11,7 @@ extern "C" {
 #define AAP_TAIL_EXTENSION_URI "urn://androidaudioplugin.org/extensions/tail/v1"
 
 // The tail is how long a plugin keeps producing output after its input becomes silent (reverb
-// decay, delay feedback, release stages). 0 means no tail, and INFINITY means it never ends.
+// decay, delay feedback, release stages). 0 means no tail, and INFINITY means it is unknown.
 // Hosts may cache the length until the plugin notifies a change through the host extension.
 
 typedef struct aap_tail_extension_t {
