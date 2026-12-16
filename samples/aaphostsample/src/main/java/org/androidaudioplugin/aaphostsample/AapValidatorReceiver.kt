@@ -343,8 +343,7 @@ private class AapValidator(private val context: Context) {
     private fun queueMidiNoteProbe(pluginId: String, instance: NativeRemotePluginInstance, report: AapValidationReport) {
         val hasMidiInput = (0 until instance.getPortCount()).any { index ->
             val port = instance.getPort(index)
-            port.direction == PortInformation.PORT_DIRECTION_INPUT &&
-                (port.content == PortInformation.PORT_CONTENT_TYPE_MIDI || port.content == PortInformation.PORT_CONTENT_TYPE_MIDI2)
+            port.direction == PortInformation.PORT_DIRECTION_INPUT && port.content == PortInformation.PORT_CONTENT_TYPE_MIDI2
         }
         if (!hasMidiInput) {
             report.skip(pluginId, "AAPVAL-MIDI-001", "No MIDI input ports declared", "The MIDI input probe does not apply.")

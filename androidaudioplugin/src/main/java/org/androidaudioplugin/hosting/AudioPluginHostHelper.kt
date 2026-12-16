@@ -140,7 +140,6 @@ object AudioPluginHostHelper {
                         val directionInt =
                             if (direction == "input") PortInformation.PORT_DIRECTION_INPUT else PortInformation.PORT_DIRECTION_OUTPUT
                         val contentInt = when (content) {
-                            "midi" -> PortInformation.PORT_CONTENT_TYPE_MIDI
                             "midi2" -> PortInformation.PORT_CONTENT_TYPE_MIDI2
                             "audio" -> PortInformation.PORT_CONTENT_TYPE_AUDIO
                             else -> PortInformation.PORT_CONTENT_TYPE_GENERAL

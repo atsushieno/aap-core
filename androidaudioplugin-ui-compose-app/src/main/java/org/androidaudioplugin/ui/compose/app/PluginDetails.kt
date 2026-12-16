@@ -459,7 +459,6 @@ fun PluginPortList(instancePorts: List<PortInformation>, modifier: Modifier = Mo
                         fontSize = 14.sp,
                         text = when (port.content) {
                             PortInformation.PORT_CONTENT_TYPE_AUDIO -> "Audio"
-                            PortInformation.PORT_CONTENT_TYPE_MIDI -> "MIDI"
                             PortInformation.PORT_CONTENT_TYPE_MIDI2 -> "MIDI2"
                             else -> "-"
                         },

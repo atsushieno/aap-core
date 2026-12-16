@@ -13,7 +13,6 @@ class PortInformation(var index: Int, var name: String, var direction: Int, var 
         // Open-end list of content characteristics i.e. it can be extended in the future (reserved)
         const val PORT_CONTENT_TYPE_GENERAL = 0
         const val PORT_CONTENT_TYPE_AUDIO = 1
-        const val PORT_CONTENT_TYPE_MIDI = 2
         const val PORT_CONTENT_TYPE_MIDI2 = 3
     }
 
