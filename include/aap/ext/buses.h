@@ -11,6 +11,25 @@ extern "C" {
 
 #define AAP_BUSES_EXTENSION_URI "urn://androidaudioplugin.org/extensions/buses/v1"
 
+// A bus is a logical connection that groups buffers: an audio bus has one buffer per channel,
+// and an event bus has one UMP buffer.
+enum aap_bus_kind {
+    AAP_BUS_KIND_AUDIO = 1,
+    AAP_BUS_KIND_EVENT = 2
+};
+
+// There is at most one MAIN bus for each kind and direction, and it is always at index 0.
+// AUX buses cover sidechains and extra outputs.
+enum aap_bus_role {
+    AAP_BUS_ROLE_MAIN = 0,
+    AAP_BUS_ROLE_AUX = 1
+};
+
+// Audio bus layout tags. They are strings from a fixed vocabulary, so that it can grow later.
+#define AAP_BUS_LAYOUT_MONO "mono"
+#define AAP_BUS_LAYOUT_STEREO "stereo"
+#define AAP_BUS_LAYOUT_DISCRETE_PREFIX "discrete"
+
 // Implemented only by plugins that know their audio bus layout (e.g. format wrappers).
 // Plugins report audio buses only; the main event input and output always exist.
 // Bus indices are per (kind, direction), and the main bus is at index 0.
