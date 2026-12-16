@@ -8,6 +8,10 @@
 #include "midi2-port-buffer.h"
 #include "instance-realtime-state.h"
 
+#if ANDROID
+#include <android/trace.h>
+#endif
+
 #define LOG_TAG "AAP.Local.Instance"
 
 int32_t readLocalGuiListenerMidi2Output(aap::LocalPluginInstance* instance, void* output, int32_t size) {

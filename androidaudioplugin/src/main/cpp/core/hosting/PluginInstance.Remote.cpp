@@ -12,6 +12,10 @@
 #include "aap/core/aap_midi2_helper.h"
 #include "../include_cmidi2.h"
 
+#if ANDROID
+#include <android/trace.h>
+#endif
+
 #define LOG_TAG "AAP.Remote.Instance"
 
 aap::RemotePluginInstance::RemotePluginInstance(PluginClient* client,

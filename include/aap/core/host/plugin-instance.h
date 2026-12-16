@@ -23,12 +23,6 @@
 #include "aap/core/aapxs/aapxs-lifecycle.h"
 #include "aap/core/aapxs/aapxs-hosting-runtime.h"
 
-#define AAP_CORE_REMOTE_NATIVE_UI_PREFERRED_SIZE 1
-
-#if ANDROID
-#include <android/trace.h>
-#endif
-
 namespace aap {
     namespace internal { struct InstanceRealtimeState; class ParameterValueCache; }
 

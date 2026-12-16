@@ -5,6 +5,10 @@
 #include "AAPMidiProcessor.h"
 #include <umppi/umppi.hpp>
 
+#if ANDROID
+#include <android/trace.h>
+#endif
+
 #define LOG_TAG "AAPMidiProcessor"
 
 namespace aap::midi {
