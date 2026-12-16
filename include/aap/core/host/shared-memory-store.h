@@ -26,8 +26,8 @@ namespace aap {
         static inline int32_t aap_buffer_get_buffer_size(aap_buffer_t* self, int32_t index) {
             return ((AbstractPluginBuffer*) self->impl)->getBufferSize(index);
         }
-        static inline int32_t aap_buffer_get_bus_count(aap_buffer_t* self, aap_bus_kind kind, aap_port_direction direction) {
-            return ((AbstractPluginBuffer*) self->impl)->getBusCount(kind, direction);
+        static inline int32_t aap_buffer_deprecated_do_not_use_get_bus_count(aap_buffer_t* self, int32_t kind, aap_port_direction direction) {
+            return ((AbstractPluginBuffer*) self->impl)->getBusCount((aap_bus_kind) kind, direction);
         }
         static inline int32_t aap_buffer_get_audio_channel_count(aap_buffer_t* self, aap_port_direction direction, int32_t busIndex) {
             return ((AbstractPluginBuffer*) self->impl)->getAudioChannelCount(direction, busIndex);
@@ -74,7 +74,7 @@ namespace aap {
             pub.num_frames = aap_buffer_num_frames;
             pub.get_buffer = aap_buffer_get_buffer;
             pub.get_buffer_size = aap_buffer_get_buffer_size;
-            pub.get_bus_count = aap_buffer_get_bus_count;
+            pub.deprecated_do_not_use_get_bus_count = aap_buffer_deprecated_do_not_use_get_bus_count;
             pub.get_audio_channel_count = aap_buffer_get_audio_channel_count;
             pub.get_audio_channels = aap_buffer_get_audio_channels;
             pub.get_event_buffer = aap_buffer_get_event_buffer;

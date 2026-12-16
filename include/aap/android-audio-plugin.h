@@ -51,12 +51,11 @@ typedef struct aap_buffer_t {
      */
     int32_t (*get_buffer_size)(aap_buffer_t* self, int32_t index);
 
-    // Bus accessors (the members above are the flattened view of the same buffers).
+    // *Optional* bus accessors (the members above are the flattened view of the same buffers).
     // They exist only if `host->get_extension(host, AAP_BUSES_EXTENSION_URI)` returns non-NULL.
     // Bus indices are per (kind, direction), and the main bus is at index 0.
 
-    // The number of buses of the kind and direction.
-    int32_t (*get_bus_count)(aap_buffer_t* self, enum aap_bus_kind kind, enum aap_port_direction direction);
+    int32_t (*deprecated_do_not_use_get_bus_count)(aap_buffer_t* self, int32_t kind, enum aap_port_direction direction);
     // The number of channels that are actually allocated for the audio bus; 0 if it is disabled.
     int32_t (*get_audio_channel_count)(aap_buffer_t* self, enum aap_port_direction direction, int32_t busIndex);
     // The channel buffers of the audio bus (`get_audio_channel_count()` entries), or NULL if it is disabled.
