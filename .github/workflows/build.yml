@@ -64,7 +64,7 @@ jobs:
       if: success()
       uses: actions/upload-artifact@v4
       with:
-        name: aap-core-apps-and-libs
+        name: aap-core-sample-apps
         path: |
           samples/*/build/outputs/apk/debug/*.apk
 
