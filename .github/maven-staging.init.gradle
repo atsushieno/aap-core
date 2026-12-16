@@ -1,0 +1,16 @@
+// Gradle init script for CI: adds a "ciStaging" Maven repository at
+// <root>/build/maven-staging to every project that publishes, so that
+// `publishAllPublicationsToCiStagingRepository` writes exactly this build's
+// own publications there (unlike ~/.m2, which also holds whatever else was
+// published or downloaded into Maven Local).
+//
+// Usage: ./gradlew --init-script .github/maven-staging.init.gradle publishAllPublicationsToCiStagingRepository
+
+gradle.allprojects { p ->
+    p.plugins.withId("maven-publish") {
+        p.publishing.repositories.maven {
+            name = "ciStaging"
+            url = p.rootProject.layout.buildDirectory.dir("maven-staging").get().asFile
+        }
+    }
+}

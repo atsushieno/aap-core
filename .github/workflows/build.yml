@@ -40,7 +40,7 @@ jobs:
       run: |
         echo y | sudo apt-get install doxygen libxml2-dev libgrpc++-dev libgrpc-dev libprotobuf-dev protobuf-compiler protobuf-compiler-grpc graphviz cmake ninja-build
     - name: build
-      run: ./gradlew build dokkaGenerate publishToMavenLocal
+      run: ./gradlew --init-script .github/maven-staging.init.gradle build dokkaGenerate publishToMavenLocal publishAllPublicationsToCiStagingRepository
     - name: run instrumented tests (disabled)
       if: false
       # > Gradle was not able to complete device setup for: dev30_google_x86_Pixel_5
@@ -49,13 +49,23 @@ jobs:
       run:
         ./gradlew testDevice1DebugAndroidTest || exit 1
         ./gradlew testDevice2DebugAndroidTest || exit 1
+    # This build's own publications only (see .github/maven-staging.init.gradle),
+    # laid out as a Maven repository (org/androidaudioplugin/...), for downstream
+    # CI (aap-lv2 etc.) to unpack into ~/.m2/repository instead of building aap-core
+    # again. Its AARs are not uploaded separately.
+    - name: upload Maven publication
+      if: success()
+      uses: actions/upload-artifact@v4
+      with:
+        name: aap-core-maven-local
+        path: build/maven-staging/
+        if-no-files-found: error
     - name: upload artifact
       if: success()
       uses: actions/upload-artifact@v4
       with:
         name: aap-core-apps-and-libs
         path: |
-          ./*/build/outputs/aar/*.aar
           samples/*/build/outputs/apk/debug/*.apk
 
   osx-build:
