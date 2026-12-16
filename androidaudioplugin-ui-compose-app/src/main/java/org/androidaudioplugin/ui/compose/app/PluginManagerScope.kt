@@ -28,6 +28,7 @@ import org.androidaudioplugin.hosting.NativeRemotePluginInstance
 import org.androidaudioplugin.hosting.PluginServiceConnection
 import org.androidaudioplugin.hosting.UmpHelper
 import org.androidaudioplugin.manager.PluginPlayer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 
 // Conventional default control buffer size (matches the host's DEFAULT_CONTROL_BUFFER_SIZE).
@@ -98,6 +99,8 @@ class PluginManagerScope(val context: Context,
 class PluginDetailsScope(val pluginInfo: PluginInformation,
                          val manager: PluginManagerScope) : AutoCloseable {
     var instance = mutableStateOf<NativeRemotePluginInstance?>(null)
+    // Set when instantiatePlugin() fails; the details screen shows it instead of the instance.
+    val instantiationError = mutableStateOf<Throwable?>(null)
     var isProcessing = mutableStateOf(false)
     val parameterValues = mutableStateListOf<Double>()
     // Incremented whenever the plugin changes its parameter layout (names, ranges, and/or count),
@@ -144,6 +147,21 @@ class PluginDetailsScope(val pluginInfo: PluginInformation,
     }
 
     suspend fun instantiatePlugin() {
+        try {
+            instantiatePluginOrThrow()
+        } catch (ex: CancellationException) {
+            throw ex
+        } catch (ex: Exception) {
+            // A service may refuse to bind (e.g. it is guarded by a permission this host does not
+            // hold), time out, or fail to create or prepare the instance. Report it on the screen
+            // instead of letting it escape the composition and take down the whole host.
+            Log.e("AAPPluginManager", "Failed to instantiate ${pluginInfo.pluginId} in ${pluginInfo.packageName}", ex)
+            if (!alreadyDisposed)
+                instantiationError.value = ex
+        }
+    }
+
+    private suspend fun instantiatePluginOrThrow() {
         // This does nothing if already connected. `connections` is only for display: connection
         // callbacks promise no order, so its add and remove can arrive the wrong way round.
         manager.client.connectToPluginService(pluginInfo.packageName)
@@ -164,7 +182,13 @@ class PluginDetailsScope(val pluginInfo: PluginInformation,
             // prepare(). The PluginPlayer later reuses this preparation since AudioPluginNode::start()
             // only prepares while UNPREPARED. The control buffer size is ignored by the host (it uses
             // its own DEFAULT_CONTROL_BUFFER_SIZE), but we pass the conventional value for clarity.
-            result.prepare(framesPerCallback, sampleRate, DEFAULT_CONTROL_BYTES_PER_BLOCK)
+            try {
+                result.prepare(framesPerCallback, sampleRate, DEFAULT_CONTROL_BYTES_PER_BLOCK)
+            } catch (ex: Exception) {
+                result.setParameterLayoutChangedListener(null)
+                runCatching { result.destroy() }
+                throw ex
+            }
             instance.value = result
             syncParametersFromInstance()
         }

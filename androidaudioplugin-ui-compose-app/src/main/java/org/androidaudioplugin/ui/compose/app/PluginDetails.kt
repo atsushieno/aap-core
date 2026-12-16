@@ -47,6 +47,7 @@ fun PluginDetails(pluginInfo: PluginInformation, manager: PluginManagerScope) {
     val info = remember { pluginInfo }
     val scope = remember { PluginDetailsScope(info, manager) }
     val instance by remember { scope.instance }
+    val instantiationError by remember { scope.instantiationError }
 
     LaunchedEffect(scope) {
         scope.instantiatePlugin()
@@ -57,7 +58,10 @@ fun PluginDetails(pluginInfo: PluginInformation, manager: PluginManagerScope) {
         }
     }
 
-    if (instance == null)
+    val error = instantiationError
+    if (error != null)
+        PluginDetailsInstantiationFailed(info, error)
+    else if (instance == null)
         PluginDetailsInstancing(info)
     else
         PluginDetailsInstantiated(scope)
@@ -68,6 +72,16 @@ fun PluginDetailsInstancing(pluginInfo: PluginInformation) {
     Text("Instantiating ${pluginInfo.displayName} ...")
     PluginMetadata(pluginInfo)
     PluginPortList(pluginInfo.ports)
+}
+
+@Composable
+fun PluginDetailsInstantiationFailed(pluginInfo: PluginInformation, error: Throwable) {
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        Text("Could not instantiate ${pluginInfo.displayName}", fontWeight = FontWeight.Bold)
+        Text("${error.javaClass.simpleName}: ${error.message ?: "(no message)"}", color = Color.Red)
+        PluginMetadata(pluginInfo)
+        PluginPortList(pluginInfo.ports)
+    }
 }
 
 @Composable
