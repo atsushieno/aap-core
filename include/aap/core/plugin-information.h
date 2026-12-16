@@ -15,15 +15,6 @@
 namespace aap {
 
 
-enum PluginInstantiationState {
-    PLUGIN_INSTANTIATION_STATE_INITIAL,
-    PLUGIN_INSTANTIATION_STATE_UNPREPARED,
-    PLUGIN_INSTANTIATION_STATE_INACTIVE,
-    PLUGIN_INSTANTIATION_STATE_ACTIVE,
-    PLUGIN_INSTANTIATION_STATE_TERMINATED,
-    PLUGIN_INSTANTIATION_STATE_ERROR
-};
-
 class PropertyContainer {
     std::map<std::string, std::string> properties{};
 

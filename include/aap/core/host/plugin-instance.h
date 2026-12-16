@@ -32,6 +32,15 @@
 namespace aap {
     namespace internal { struct InstanceRealtimeState; class ParameterValueCache; }
 
+    enum PluginInstantiationState {
+        PLUGIN_INSTANTIATION_STATE_INITIAL,
+        PLUGIN_INSTANTIATION_STATE_UNPREPARED,
+        PLUGIN_INSTANTIATION_STATE_INACTIVE,
+        PLUGIN_INSTANTIATION_STATE_ACTIVE,
+        PLUGIN_INSTANTIATION_STATE_TERMINATED,
+        PLUGIN_INSTANTIATION_STATE_ERROR
+    };
+
     // A bus of a configured plugin instance. `getPortIndex()` resolves the backing port buffer.
     class BusInformation {
         uint32_t id{0};
