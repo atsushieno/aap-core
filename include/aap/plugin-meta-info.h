@@ -10,9 +10,7 @@ extern "C" {
 enum aap_content_type {
     AAP_CONTENT_TYPE_UNDEFINED = 0,
     AAP_CONTENT_TYPE_AUDIO = 1,
-    AAP_CONTENT_TYPE_MIDI = 2,
-    // FIXME: we will remove it. There will be only one MIDI port that would switch
-    //  between MIDI2 and MIDI1, using MIDI-CI Set New Protocol.
+    // AAP_CONTENT_TYPE_MIDI = 2, deprecated
     AAP_CONTENT_TYPE_MIDI2 = 3,
 };
 
