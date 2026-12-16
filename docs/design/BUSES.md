@@ -5,8 +5,31 @@ This document describes how AAP organizes plugin inputs and outputs as
 
 ## Concepts
 
-A **bus** is one logical connection. An audio bus carries one or more
-channels; one channel used to be one "port".
+A **bus** is one logical connection that groups channels. An audio bus carries
+one or more channels; an event bus carries UMP.
+
+A **port** is not an alias for a bus. A port can contain the buffer of one
+channel, or the buffers of multiple channels:
+
+- with explicit `<port>` declarations (deprecated), one port is one
+  channel; an effect with stereo input and output has four audio ports, and
+  the audio ports of each direction form its main bus;
+- without them, an effect will have two ports, a main input and a main
+  output, with two channels each. With the buses extension, the layout will
+  be similar.
+
+How the buffers of the ports are allocated in shared memory and laid out is
+not defined by either of these. It is an agreement between the host and the
+plugin of each implementation and version, which the framework interprets
+(see "Bus mode and legacy mode" and "Buffer pool" for the current ones).
+
+Bus types and functions belong to the buses extension. The bus accessors
+that remain in `aap_buffer_t` are optional (see "Accessing buffers").
+
+The bus types are in `aap/ext/buses.h`, a C API: `aap_bus_kind`,
+`aap_bus_role`, `aap_bus_info_t` and the layout tags (`AAP_BUS_LAYOUT_MONO`,
+`AAP_BUS_LAYOUT_STEREO`, `AAP_BUS_LAYOUT_DISCRETE_PREFIX`).
+`aap/android-audio-plugin.h` has no bus types.
 
 | property | values | notes |
 |---|---|---|
@@ -35,8 +58,12 @@ Channels are never interleaved.
 
 ## Where buses come from
 
-Bus information is **not** in `aap_metadata.xml`. There is no `<bus>` element,
-and `<port>` is no longer authored. The instance is the source of truth.
+Bus information is **not** in `aap_metadata.xml`. There is no `<bus>` element.
+The instance is the source of truth.
+
+**The `<port>` element in `aap_metadata.xml` is deprecated.** Do not author it.
+Support for it exists only for the transitional versions, and it will be
+removed in the stable release.
 
 - **Plugins that implement the buses extension** report their audio buses and
   declare `urn://androidaudioplugin.org/extensions/buses/v1` in their
@@ -46,6 +73,14 @@ and `<port>` is no longer authored. The instance is the source of truth.
   - an `Effect` has a stereo main input and a stereo main output;
   - an `Instrument` has a stereo main output;
   - both have the main event buses.
+- **Older plugins that declare the deprecated `<port>` elements** and do not
+  implement the buses extension keep their ports as declared, one channel
+  each, until the stable release. The framework groups them into main buses:
+  all the audio ports of a direction form the main audio bus of that
+  direction, and the first MIDI2 port of each direction is the main event bus.
+  Other MIDI2 ports are reachable only through `get_buffer(index)`.
+
+In the last two cases the main buses exist without the buses extension.
 
 ## Plugin API
 
@@ -65,24 +100,35 @@ example that switches between mono and stereo.
 
 ### Accessing buffers
 
-`aap_buffer_t` has bus accessors. They exist only when
-`host->get_extension(host, AAP_BUSES_EXTENSION_URI)` returns non-NULL:
+`num_ports()`, `get_buffer(index)` and `get_buffer_size(index)` are a
+flattened view of the buffers, in the order that the implementation lays them
+out. The current implementation has one buffer per audio channel and one per
+MIDI2 port. In bus mode, and for the category defaults, the order is audio
+input channels, audio output channels, event input, event output. For
+declared `<port>` elements, it is the declaration order, followed by the
+MIDI2 input and output that the framework adds when no MIDI2 port of that
+direction is declared.
 
-- `get_bus_count(self, kind, direction)`;
-- `get_audio_channel_count(self, direction, bus)`: the channels actually
+`aap_buffer_t` also has **optional** bus accessors over the same buffers. They
+exist only when `host->get_extension(host, AAP_BUSES_EXTENSION_URI)` returns
+non-NULL, and the framework is not expected to fill them:
+
+- `get_audio_channel_count(self, direction, busIndex)`: the channels actually
   allocated, which is 0 for a disabled bus;
-- `get_audio_channels(self, direction, bus)`: the channel buffers, or NULL;
-- `get_event_buffer(self, direction, bus)`: starts with `AAPMidiBufferHeader`;
-- `get_event_buffer_capacity(self, direction, bus)`.
+- `get_audio_channels(self, direction, busIndex)`: the channel buffers, or NULL;
+- `get_event_buffer(self, direction, busIndex)`: starts with
+  `AAPMidiBufferHeader`;
+- `get_event_buffer_capacity(self, direction, busIndex)`.
+
+A plugin that implements the buses extension reports its own audio bus
+count; without the extension, there is at most the main bus (index 0) for
+each kind and direction.
 
 Always take the channel count from the buffer, not from what the plugin
 reported or accepted: until the host prepares again, the buffers keep the
 previous layout. `prepare()` may be called again on an instance that was
 prepared before (see "Re-prepare"), and plugins must re-read their buffers
 then.
-
-`num_ports()` and `get_buffer(index)` remain as a flattened view until 1.0:
-audio input channels, audio output channels, event input, event output.
 
 ### Changing buses
 
@@ -99,11 +145,17 @@ until the host prepares it again, which may never happen.
 
 ## Host API
 
-C++ (`aap::RemotePluginInstance`):
+C++ (`aap::RemotePluginInstance`, in `aap/core/host/plugin-instance.h`):
 
 - `getNumBuses(kind, direction)`, `getBus(kind, direction, index)`, and
-  `getMainEventPortIndex(direction)`. `BusInformation::getPortIndex(channel)`
-  maps a channel to its flattened port index.
+  `getMainEventPortIndex(direction)`, which are on `aap::PluginInstance` (the
+  base of both the local and the remote instance). `aap::BusInformation` (also in
+  `plugin-instance.h`) describes a bus, and
+  `BusInformation::getPortIndex(channel)` maps a channel to its index in the
+  flattened view.
+- Hosts resolve bus buffers through these and `get_buffer(index)` /
+  `get_buffer_size(index)`, not through the optional bus accessors of
+  `aap_buffer_t`.
 - `applyBusLayout(request)`: requests a layout from the plugin when not
   active. On success the instance becomes UNPREPARED, and the host calls
   `prepare()` again.
@@ -203,6 +255,7 @@ host                                 service
 | aap-lv2 | plugin | LV2 port groups (`pg:mainInput`, `pg:mainOutput`, `pg:sideChainOf`) become buses; ungrouped ports become the main buses. No `apply_layout`. |
 | aap-clap-hosting-helper | plugin | CLAP audio ports per bus. A plugin-initiated change is applied on the main thread: `requestRestart()` while active, then `audio-ports` rescan. |
 | aap-cmajor | plugin | The loaded patch's ports. A patch with another layout notifies `LAYOUT`. |
+| uapmd (remidy) | host | Every AAP audio bus is a remidy bus. `process()` gets the audio channel buffers and the main event output buffer through the `PluginInstance` bus lookups and `get_buffer()`. |
 
 ## Until 1.0
 

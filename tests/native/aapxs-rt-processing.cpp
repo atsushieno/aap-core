@@ -425,9 +425,6 @@ void localProcessing() {
     auto busesHost = (aap_buses_host_extension_t*) fake.host->get_extension(fake.host, AAP_BUSES_EXTENSION_URI);
     busesHost->notify_buses_changed(busesHost, fake.host, AAP_BUSES_CHANGED_LAYOUT);
     auto busBuffer = instance.getAudioPluginBuffer();
-    check(busBuffer->deprecated_do_not_use_get_bus_count(busBuffer, AAP_BUS_KIND_AUDIO, AAP_PORT_DIRECTION_INPUT) == 0 &&
-          busBuffer->deprecated_do_not_use_get_bus_count(busBuffer, AAP_BUS_KIND_AUDIO, AAP_PORT_DIRECTION_OUTPUT) == 1 &&
-          busBuffer->deprecated_do_not_use_get_bus_count(busBuffer, AAP_BUS_KIND_EVENT, AAP_PORT_DIRECTION_INPUT) == 1, "bus counts");
     check(busBuffer->get_audio_channel_count(busBuffer, AAP_PORT_DIRECTION_OUTPUT, 0) == 1 &&
           busBuffer->get_audio_channels(busBuffer, AAP_PORT_DIRECTION_OUTPUT, 0)[0] == busBuffer->get_buffer(busBuffer, 0) &&
           busBuffer->get_audio_channels(busBuffer, AAP_PORT_DIRECTION_OUTPUT, 1) == nullptr, "audio bus channels");
