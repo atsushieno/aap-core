@@ -5,7 +5,7 @@
 
 | | |
 |-|-|
-| <img alt="AAP Wavetable on UAPMD v0.4" src="docs/images/uapmd-app-v0.4-sshot.png" width="75%" height="75%" /> | <img alt="Greenhouse official screenshot" src="https://raw.githubusercontent.com/meteaurestudios/greenhouse/refs/heads/main/docs/images/greenhouse.png" width="50%" height="50%" /> |
+| <img alt="AAP Wavetable on UAPMD v0.4" src="docs/images/uapmd-app-v0.4-sshot.png" width="75%" height="75%" /> | <img alt="Greenhouse official screenshot" src="https://raw.githubusercontent.com/meteaurestudios/greenhouse/refs/heads/main/docs/images/greenhouse.webp" width="50%" height="50%" /> |
 | [![AAP + UAPMD demonstration (2026.5)](https://img.youtube.com/vi/OXSoqKCzbK4/0.jpg)](https://www.youtube.com/watch?v=OXSoqKCzbK4 " AAP + UAPMD demonstration (2026.5) ") | [![mars sfizz android uapmd kmp 202611](https://img.youtube.com/vi/l0U6ImZNq-U/hqdefault.jpg)](https://www.youtube.com/watch?v=l0U6ImZNq-U "mars sfizz android uapmd kmp 202611") |
 
 ## What is AAP?
