@@ -26,6 +26,8 @@ enum aap_bus_role {
 };
 
 // Audio bus layout tags. They are strings from a fixed vocabulary, so that it can grow later.
+// Each tag defines the order of the channel buffers: the AAudio channel mask order (lowest bit first).
+// See "Channel order" in docs/design/BUSES.md. Wrappers of formats with another order convert it.
 #define AAP_BUS_LAYOUT_MONO "mono"
 #define AAP_BUS_LAYOUT_STEREO "stereo"
 #define AAP_BUS_LAYOUT_DISCRETE_PREFIX "discrete"
@@ -59,6 +61,7 @@ typedef struct aap_bus_info_t {
     // audio only
     int32_t channel_count;
     // audio only: one of "mono", "stereo", "lcr", "quad", "5.1", "7.1", "7.1.4", "ambisonic(order)", "discrete(n)".
+    // It also defines the channel order (see above).
     char layout[AAP_MAX_BUS_LAYOUT_CHARS];
     // AAP_BUS_FLAG_*
     uint32_t flags;

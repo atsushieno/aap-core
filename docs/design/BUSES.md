@@ -56,6 +56,42 @@ buses are reserved for the future; use UMP groups meanwhile.
 **Audio buffers.** Each audio bus has `channel_count` planar float buffers.
 Channels are never interleaved.
 
+### Channel order
+
+The layout tag defines which speaker each channel of the bus is for. The order
+is that of the AAudio channel masks (`AAUDIO_CHANNEL_*` in `aaudio/AAudio.h`):
+the channels in the mask, from the lowest bit to the highest.
+
+| tag | channels | order | AAudio mask |
+|---|---|---|---|
+| `mono` | 1 | M | `MONO` |
+| `stereo` | 2 | FL FR | `STEREO` |
+| `lcr` | 3 | FL FR FC | `TRI` |
+| `quad` | 4 | FL FR BL BR | `QUAD` |
+| `5.1` | 6 | FL FR FC LFE BL BR | `5POINT1` |
+| `7.1` | 8 | FL FR FC LFE BL BR SL SR | `7POINT1` |
+| `7.1.4` | 12 | FL FR FC LFE BL BR SL SR TFL TFR TBL TBR | `7POINT1POINT4` |
+| `ambisonic(order)` | (order + 1)² | ACN, with SN3D normalization | none |
+| `discrete(n)` | n | no speaker assignment | none |
+
+F is front, B is back, S is side, T is top, and C is center. Note that `lcr` is
+**not** in the order of its name.
+
+- `channel_count` must match the tag.
+- In `quad` and `5.1`, BL and BR are the only surround pair. A format that calls
+  it "surround" or "side" uses the same two channels.
+- Plugins and hosts must not guess speakers from the channel count of a
+  `discrete(n)` bus.
+- A wrapper or a host whose format has another order converts it when it maps
+  channels to buffers. Nothing in the framework reorders channels.
+
+In JUCE, `mono` to `5.1` and ambisonics have the same order, but these do not:
+
+| tag | JUCE process block order | JUCE channel index for each AAP channel |
+|---|---|---|
+| `7.1` | L R C LFE Lss Rss Lrs Rrs | 0 1 2 3 6 7 4 5 |
+| `7.1.4` | L R C LFE Lss Rss Tfl Tfr Trl Trr Lrs Rrs | 0 1 2 3 10 11 4 5 6 7 8 9 |
+
 ## Where buses come from
 
 Bus information is **not** in `aap_metadata.xml`. There is no `<bus>` element.
