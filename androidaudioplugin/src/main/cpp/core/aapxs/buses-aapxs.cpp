@@ -51,6 +51,19 @@ void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_plugin_aapxs_r
             }
             break;
         }
+        case OPCODE_BUSES_SET_BUS_ENABLED: {
+            int32_t accepted = 0;
+            if (data && data->data && data->data_capacity >= sizeof(aap_bus_enabled_request_t)) {
+                aap_bus_enabled_request_t enabledRequest{};
+                memcpy(&enabledRequest, data->data, sizeof(enabledRequest));
+                accepted = handler->setBusEnabled(enabledRequest.id, enabledRequest.enabled != 0) ? 1 : 0;
+            }
+            if (data && data->data && data->data_capacity >= sizeof(accepted)) {
+                memcpy(data->data, &accepted, sizeof(accepted));
+                data->data_size = sizeof(accepted);
+            }
+            break;
+        }
         default:
             if (data)
                 data->data_size = 0;
@@ -158,5 +171,22 @@ aap::Result<bool> aap::xs::BusesClientAAPXS::applyLayout(const aap_bus_layout_re
         return {false, result.error};
     if (result.value != 1)
         return {false, "bus layout rejected"};
+    return {true, ""};
+}
+
+aap::Result<bool> aap::xs::BusesClientAAPXS::setBusEnabled(uint32_t busId, bool enabled) {
+    if (aap::RealtimeScope::isActive()) return {false, "RT caller"};
+    aap_bus_enabled_request_t request{busId, enabled ? 1 : 0};
+    auto result = callAndWait<int32_t>(OPCODE_BUSES_SET_BUS_ENABLED, &request, sizeof(request),
+        [](AAPXSSerializationContext* ctx) {
+            int32_t accepted = 0;
+            if (ctx && ctx->data && ctx->data_size >= sizeof(accepted) && ctx->data_capacity >= sizeof(accepted))
+                memcpy(&accepted, ctx->data, sizeof(accepted));
+            return accepted;
+        }, sizeof(int32_t));
+    if (!result.isOk())
+        return {false, result.error};
+    if (result.value != 1)
+        return {false, enabled ? "the bus could not be enabled" : "the bus could not be disabled"};
     return {true, ""};
 }

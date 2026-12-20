@@ -38,10 +38,17 @@ The bus types are in `aap/ext/buses.h`, a C API: `aap_bus_kind`,
 | `direction` | `AAP_PORT_DIRECTION_INPUT`, `AAP_PORT_DIRECTION_OUTPUT` | |
 | `role` | `AAP_BUS_ROLE_MAIN`, `AAP_BUS_ROLE_AUX` | At most one main bus per (kind, direction), always at index 0. Aux covers sidechains and extra outputs. |
 | `name` | string | |
-| `channel_count` | int | Audio only. |
+| `channel_count` | int | Audio only. For a disabled bus, what it has when enabled. |
 | `layout` | string tag | Audio only: `mono`, `stereo`, `lcr`, `quad`, `5.1`, `7.1`, `7.1.4`, `ambisonic(order)` or `discrete(n)`. |
 | `flags` | bitset | `AAP_BUS_FLAG_OPTIONAL`, `AAP_BUS_FLAG_ENABLED_BY_DEFAULT`, `AAP_BUS_FLAG_NOTES`. |
 | `enabled` | bool | A disabled bus has no buffers. |
+
+- `AAP_BUS_FLAG_OPTIONAL`: the host may disable the bus. Other buses are always
+  enabled.
+- `AAP_BUS_FLAG_ENABLED_BY_DEFAULT`: an optional bus that is enabled unless the
+  host disables it.
+- `AAP_BUS_FLAG_NOTES`: an event bus that consumes (input) or produces (output)
+  note events.
 
 **Index spaces.** Buses are indexed per (kind, direction), with the main bus
 at index 0, as in VST3, CLAP and JUCE.
@@ -102,9 +109,8 @@ Support for it exists only for the transitional versions, and it will be
 removed in the stable release.
 
 - **Plugins that implement the buses extension** report their audio buses and
-  declare `urn://androidaudioplugin.org/extensions/buses/v1` in their
-  metadata. `<extensions bom="0.12.1" />` declares it as well. BOM 0.12.1 is
-  0.12.0 plus the buses extension.
+  declare `urn://androidaudioplugin.org/extensions/buses/v2` in their
+  metadata. `<extensions bom="0.13.0" />` declares it as well.
 - **Other plugins** get the category defaults from the framework:
   - an `Effect` has a stereo main input and a stereo main output;
   - an `Instrument` has a stereo main output;
@@ -127,9 +133,16 @@ A plugin returns an `aap_buses_extension_t` (`aap/ext/buses.h`) from
 
 - `get_bus_count(kind, direction)` and `get_bus(kind, direction, index)`
   report the **audio** buses only.
-- `apply_layout(request)` is optional (may be NULL). The host calls it only
-  when the plugin is not active. It accepts or rejects the whole layout
-  atomically, and must leave the layout unchanged when it returns false.
+- `set_bus_enabled(busId, enabled)` is optional (may be NULL). It enables or
+  disables one bus, which keeps its layout. The framework calls it only to
+  change the state, and never to disable a bus without `AAP_BUS_FLAG_OPTIONAL`.
+- `apply_layout(request)` is optional (may be NULL). It sets the layouts of the
+  listed buses, and the others keep theirs. It accepts or rejects the whole
+  request atomically. It does not enable or disable buses: a disabled bus has
+  the new layout when it is enabled.
+
+The host calls the last two only when the plugin is not active. The plugin must
+leave its buses unchanged when it returns false.
 
 `samples/aappluginsample/src/main/cpp/effect/aap-effect-sample.cpp` is an
 example that switches between mono and stereo.
@@ -192,9 +205,9 @@ C++ (`aap::RemotePluginInstance`, in `aap/core/host/plugin-instance.h`):
 - Hosts resolve bus buffers through these and `get_buffer(index)` /
   `get_buffer_size(index)`, not through the optional bus accessors of
   `aap_buffer_t`.
-- `applyBusLayout(request)`: requests a layout from the plugin when not
-  active. On success the instance becomes UNPREPARED, and the host calls
-  `prepare()` again.
+- `setBusEnabled(busId, enabled)` and `applyBusLayout(request)`: change the
+  buses when not active. On success the instance becomes UNPREPARED, and the
+  host calls `prepare()` again.
 - `setBusesChangedHandler(handler)`: receives `AAP_BUSES_CHANGED_*`. To follow a
   layout change, the host deactivates the instance if needed, then calls
   `refreshBusLayout()` and `prepare()` again.
@@ -203,10 +216,28 @@ C++ (`aap::RemotePluginInstance`, in `aap/core/host/plugin-instance.h`):
   - Clearing or replacing the handler waits for running calls to the previous
     one, so its owner can be destroyed right after clearing it.
 
+### Enabling and disabling a bus
+
+```cpp
+instance->deactivate(); // if it is active
+auto error = instance->setBusEnabled(busId, true); // empty on success
+instance->prepare(frameCount, sampleRate);         // allocates the new buffers
+instance->activate();
+```
+
+- The bus keeps its layout. `BusInformation::getChannelCount()` of a disabled
+  bus is 0, as it has no buffers; `getLayoutChannelCount()` is what it has when
+  enabled.
+- Only a bus with `AAP_BUS_FLAG_OPTIONAL` can be disabled.
+- To enable a bus with another layout, call `applyBusLayout()` first. The two
+  calls are not atomic.
+
 Kotlin (`NativeRemotePluginInstance` and `AudioPluginInstance`): `getBusCount()`,
-`getBus()`, `applyBusLayout(List<BusLayoutRequest>)`, `refreshBusLayout()` and
+`getBus()`, `setBusEnabled(busId, enabled)`,
+`applyBusLayout(List<BusLayoutRequest>)`, `refreshBusLayout()` and
 `setBusesChangedListener(IntConsumer?)`. `NativeRemotePluginInstance` also has
-`getAudioPortIndices()` and `getMainEventPortIndex()`.
+`getAudioPortIndices()` and `getMainEventPortIndex()`. `BusInformation` has
+`flags`, `enabled` and `layoutChannelCount`, like the C++ one.
 
 `androidaudioplugin-manager` already follows plugin-initiated layout changes,
 keeping the event buffer size it prepared with.
@@ -223,6 +254,11 @@ No AIDL signature changes. Everything goes through the buses AAPXS.
 | new | does not declare it (including older APKs) | legacy mode |
 | old | any | legacy mode |
 
+"The buses extension" here is v2. v1 (in aap-core 0.12.x, BOM 0.12.1 to 0.12.3)
+had no `set_bus_enabled`, and the layout request had an `enabled` field. They are
+not compatible, so a host or a plugin of v1 works with one of v2 in legacy mode.
+A plugin has to be rebuilt **and** declare v2 in its metadata.
+
 - **Client:** bus mode if the plugin declares the extension in its metadata.
   An older service is never sent a buses request.
 - **Service:** bus mode once the client has asked for the layout. An older
@@ -238,6 +274,7 @@ No AIDL signature changes. Everything goes through the buses AAPXS.
 | `GET_LAYOUT` (1) | host → plugin | Framework. Returns all buses, including the event buses, with the layout generation. |
 | `COMMIT_BUFFER_LAYOUT` (2) | host → plugin | Framework. Commits where each port's buffer is in the pool. |
 | `APPLY_LAYOUT` (3) | host → plugin | The plugin's `apply_layout`. |
+| `SET_BUS_ENABLED` (4) | host → plugin | The plugin's `set_bus_enabled`. |
 | `NOTIFY_BUS_NAMES_CHANGED` (-1) | plugin → host | Coalesced, payload-free. |
 | `NOTIFY_BUS_LAYOUT_CHANGED` (-2) | plugin → host | Coalesced, payload-free. |
 
@@ -260,10 +297,11 @@ buffers.
 
 ### Generation
 
-The service increments the layout generation when `apply_layout` succeeds and
-when the plugin notifies a layout change, but not on a name change. A buffer
-layout based on an older generation is rejected, so a host that raced with a
-plugin change simply reads the layout again.
+The service increments the layout generation when `apply_layout` or
+`set_bus_enabled` changes the buses, and when the plugin notifies a layout
+change, but not on a name change. A buffer layout based on an older generation
+is rejected, so a host that raced with a plugin change simply reads the layout
+again.
 
 ### Re-prepare
 
@@ -275,6 +313,7 @@ until the next swap. Legacy mode never re-prepares.
 host                                 service
  |  deactivate (if ACTIVE)  ---------> plugin->deactivate()
  |  [host request] APPLY_LAYOUT -----> plugin->apply_layout(); generation++
+ |  [or] SET_BUS_ENABLED ------------> plugin->set_bus_enabled(); generation++
  |  GET_LAYOUT ----------------------> {generation, buses}
  |  allocate the pool, compute the buffer layout
  |  COMMIT_BUFFER_LAYOUT ------------> generation and state checked
@@ -286,9 +325,9 @@ host                                 service
 
 | project | role | mapping |
 |---|---|---|
-| aap-juce plugin wrapper | plugin | Every JUCE bus is an AAP bus. `apply_layout` maps to `checkBusesLayoutSupported()` and `setBusesLayout()`. |
-| aap-juce host format | host | Every AAP audio bus is a JUCE bus. A host layout change is requested from `canApplyBusesLayout()`. A plugin-initiated change is handled like VST3 `restartComponent(kIoChanged)`: on the message thread the instance is released, its JUCE buses follow the new layout, and it is prepared again. |
-| aap-lv2 | plugin | LV2 port groups (`pg:mainInput`, `pg:mainOutput`, `pg:sideChainOf`) become buses; ungrouped ports become the main buses. No `apply_layout`. |
+| aap-juce plugin wrapper | plugin | Every JUCE bus is an AAP bus. `apply_layout` and `set_bus_enabled` map to `checkBusesLayoutSupported()` and `setBusesLayout()`. |
+| aap-juce host format | host | Every AAP audio bus is a JUCE bus. A host layout change is requested from `canApplyBusesLayout()`. `prepareToPlay()` enables and disables the AAP buses to match the JUCE ones, as JUCE does not tell us about `Bus::enable()`. A plugin-initiated change is handled like VST3 `restartComponent(kIoChanged)`: on the message thread the instance is released, its JUCE buses follow the new layout, and it is prepared again. |
+| aap-lv2 | plugin | LV2 port groups (`pg:mainInput`, `pg:mainOutput`, `pg:sideChainOf`) become buses; ungrouped ports become the main buses. No `apply_layout` or `set_bus_enabled`. |
 | aap-clap-hosting-helper | plugin | CLAP audio ports per bus. A plugin-initiated change is applied on the main thread: `requestRestart()` while active, then `audio-ports` rescan. |
 | aap-cmajor | plugin | The loaded patch's ports. A patch with another layout notifies `LAYOUT`. |
 | uapmd (remidy) | host | Every AAP audio bus is a remidy bus. `process()` gets the audio channel buffers and the main event output buffer through the `PluginInstance` bus lookups and `get_buffer()`. |

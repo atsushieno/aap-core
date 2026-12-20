@@ -126,12 +126,42 @@ void aap::LocalPluginInstance::notifyBusesChanged(aap_buses_host_extension_t* ex
         self->buses_host_proxy->notify_buses_changed(self->buses_host_proxy, host, flags);
 }
 
-bool aap::LocalPluginInstance::BusesService::applyLayout(const aap_bus_layout_request_t& request) {
-    auto state = owner->instantiation_state.load();
+bool aap::LocalPluginInstance::BusesService::canChangeBuses() {
     // Buffers of a prepared instance can be replaced only with a pool.
-    if (state == PLUGIN_INSTANTIATION_STATE_ACTIVE ||
-        (state == PLUGIN_INSTANTIATION_STATE_INACTIVE && !owner->usesBufferPool()) ||
-        request.count < 0 || request.count > AAP_MAX_BUSES)
+    auto state = owner->instantiation_state.load();
+    return state != PLUGIN_INSTANTIATION_STATE_ACTIVE &&
+           (state != PLUGIN_INSTANTIATION_STATE_INACTIVE || owner->usesBufferPool());
+}
+
+bool aap::LocalPluginInstance::BusesService::setBusEnabled(uint32_t busId, bool enabled) {
+    if (!canChangeBuses())
+        return false;
+    auto plugin = owner->plugin;
+    auto ext = (aap_buses_extension_t*) plugin->get_extension(plugin, AAP_BUSES_EXTENSION_URI);
+    if (!ext || !ext->get_bus_count || !ext->get_bus)
+        return false;
+    for (auto direction : {AAP_PORT_DIRECTION_INPUT, AAP_PORT_DIRECTION_OUTPUT}) {
+        for (int32_t i = 0, n = ext->get_bus_count(ext, plugin, AAP_BUS_KIND_AUDIO, direction); i < n; i++) {
+            auto bus = ext->get_bus(ext, plugin, AAP_BUS_KIND_AUDIO, direction, i);
+            if (bus.id != busId)
+                continue;
+            if (bus.enabled == enabled)
+                return true;
+            if (!ext->set_bus_enabled || (!enabled && !(bus.flags & AAP_BUS_FLAG_OPTIONAL)))
+                return false;
+            const internal::ProcessingQuiescence::Control suspension{owner->realtime_state->processing};
+            if (!ext->set_bus_enabled(ext, plugin, busId, enabled))
+                return false;
+            owner->bus_layout_generation++;
+            owner->instantiation_state = PLUGIN_INSTANTIATION_STATE_UNPREPARED;
+            return true;
+        }
+    }
+    return false;
+}
+
+bool aap::LocalPluginInstance::BusesService::applyLayout(const aap_bus_layout_request_t& request) {
+    if (!canChangeBuses() || request.count < 0 || request.count > AAP_MAX_BUSES)
         return false;
     auto plugin = owner->plugin;
     auto ext = (aap_buses_extension_t*) plugin->get_extension(plugin, AAP_BUSES_EXTENSION_URI);

@@ -9,7 +9,7 @@ extern "C" {
 #include <stdint.h>
 #include <stdbool.h>
 
-#define AAP_BUSES_EXTENSION_URI "urn://androidaudioplugin.org/extensions/buses/v1"
+#define AAP_BUSES_EXTENSION_URI "urn://androidaudioplugin.org/extensions/buses/v2"
 
 // A bus is a logical connection that groups buffers: an audio bus has one buffer per channel,
 // and an event bus has one UMP buffer.
@@ -72,7 +72,6 @@ typedef struct aap_bus_layout_request_t {
     int32_t count;
     struct {
         uint32_t id;
-        bool enabled;
         int32_t channel_count;
         char layout[AAP_MAX_BUS_LAYOUT_CHARS];
     } buses[AAP_MAX_BUSES];
@@ -84,6 +83,8 @@ typedef struct aap_buses_extension_t {
                                         enum aap_bus_kind kind, enum aap_port_direction direction);
     RT_UNSAFE aap_bus_info_t (*get_bus) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
                                          enum aap_bus_kind kind, enum aap_port_direction direction, int32_t index);
+    RT_UNSAFE bool (*set_bus_enabled) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+                                       uint32_t busId, bool enabled);
     // Optional (may be NULL). Only when the plugin is not active. Returns false and leaves the layout
     // unchanged if the requested layout is not supported. (Not used by hosts yet.)
     RT_UNSAFE bool (*apply_layout) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,

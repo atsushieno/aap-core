@@ -321,7 +321,7 @@ bool sample_plugin_apply_layout(aap_buses_extension_t* ext, AndroidAudioPlugin* 
     int32_t numIns = ctx->numInputChannels, numOuts = ctx->numOutputChannels;
     for (int32_t i = 0; i < request->count; i++) {
         auto& bus = request->buses[i];
-        if (bus.id > 1 || !bus.enabled || bus.channel_count < 1 || bus.channel_count > 2)
+        if (bus.id > 1 || bus.channel_count < 1 || bus.channel_count > 2)
             return false;
         (bus.id == 0 ? numIns : numOuts) = bus.channel_count;
     }
@@ -333,6 +333,7 @@ bool sample_plugin_apply_layout(aap_buses_extension_t* ext, AndroidAudioPlugin* 
 aap_buses_extension_t buses_extension{nullptr,
                                       sample_plugin_get_bus_count,
                                       sample_plugin_get_bus,
+                                      nullptr,
                                       sample_plugin_apply_layout};
 
 void* sample_plugin_get_extension(AndroidAudioPlugin *, const char* uri) {

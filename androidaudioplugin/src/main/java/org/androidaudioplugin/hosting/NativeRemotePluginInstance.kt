@@ -206,11 +206,16 @@ class NativeRemotePluginInstance(val pluginId: String,
     fun getBus(kind: Int, direction: Int, index: Int): BusInformation? = runCatchingRemoteException(null) {
         getBus(client, pluginId, instanceId, kind, direction, index)
     }
+    fun setBusEnabled(busId: Int, enabled: Boolean) {
+        val error = setBusEnabled(client, pluginId, instanceId, busId, enabled)
+        if (error != null)
+            throw org.androidaudioplugin.AudioPluginException(error)
+        state = InstanceState.UNPREPARED
+    }
     // Changes the bus layout (when not active). Call `prepare()` again afterwards.
     fun applyBusLayout(buses: List<BusLayoutRequest>) {
         val error = applyBusLayout(client, pluginId, instanceId,
             buses.map { it.id }.toIntArray(),
-            buses.map { it.enabled }.toBooleanArray(),
             buses.map { it.channelCount }.toIntArray(),
             buses.map { it.layout }.toTypedArray())
         if (error != null)
@@ -310,8 +315,11 @@ class NativeRemotePluginInstance(val pluginId: String,
         @JvmStatic
         external fun getPort(nativeClient: Long, pluginId: String, instanceId: Int, index: Int) : PortInformation
         @JvmStatic
-        external fun applyBusLayout(nativeClient: Long, pluginId: String, instanceId: Int, ids: IntArray, enabled: BooleanArray,
+        external fun applyBusLayout(nativeClient: Long, pluginId: String, instanceId: Int, ids: IntArray,
                                     channelCounts: IntArray, layouts: Array<String>) : String?
+
+        @JvmStatic
+        external fun setBusEnabled(nativeClient: Long, pluginId: String, instanceId: Int, busId: Int, enabled: Boolean) : String?
 
         @JvmStatic
         external fun setBusesChangedListener(nativeClient: Long, pluginId: String, instanceId: Int, listener: java.util.function.IntConsumer?)

@@ -11,7 +11,7 @@
 // by the framework to build the layout.
 
 // Hosts send these requests only to plugins that declare this extension in their metadata
-// (`<extension uri="urn://androidaudioplugin.org/extensions/buses/v1" />`).
+// (`<extension uri="urn://androidaudioplugin.org/extensions/buses/v2" />`).
 
 // plugin extension opcodes
 
@@ -23,6 +23,7 @@ const int32_t OPCODE_BUSES_COMMIT_BUFFER_LAYOUT = 2;
 // Request: aap_bus_layout_request_t. Reply: int32_t, 1 if the plugin accepted it.
 // The bus layout generation changes; the host re-reads the layout and prepares again.
 const int32_t OPCODE_BUSES_APPLY_LAYOUT = 3;
+const int32_t OPCODE_BUSES_SET_BUS_ENABLED = 4;
 
 // host extension opcodes: payload-free notifications, coalesced (see notify_buses_changed()).
 const int32_t OPCODE_NOTIFY_BUS_NAMES_CHANGED = -1;
@@ -38,6 +39,11 @@ typedef struct aap_buses_layout_snapshot_t {
     int32_t count;
     aap_bus_info_t buses[AAP_MAX_BUSES];
 } aap_buses_layout_snapshot_t;
+
+typedef struct aap_bus_enabled_request_t {
+    uint32_t id;
+    int32_t enabled;
+} aap_bus_enabled_request_t;
 
 #define AAP_MAX_BUFFER_LAYOUT_ENTRIES 256
 
@@ -72,6 +78,7 @@ namespace aap::xs {
         virtual bool commitBufferLayout(const aap_buffer_layout_t& layout) = 0;
         // Returns false if the plugin rejects it (or cannot change its layout at all).
         virtual bool applyLayout(const aap_bus_layout_request_t& request) = 0;
+        virtual bool setBusEnabled(uint32_t busId, bool enabled) = 0;
     };
 
     class BusesClientAAPXS : public TypedAAPXS {
@@ -83,6 +90,7 @@ namespace aap::xs {
         Result<aap_buses_layout_snapshot_t> getLayout();
         Result<bool> commitBufferLayout(const aap_buffer_layout_t& layout);
         Result<bool> applyLayout(const aap_bus_layout_request_t& request);
+        Result<bool> setBusEnabled(uint32_t busId, bool enabled);
     };
 
     class BusesServiceAAPXS : public TypedAAPXS {

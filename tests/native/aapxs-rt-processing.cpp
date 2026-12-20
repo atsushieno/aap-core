@@ -219,8 +219,17 @@ struct FakePlugin {
             strcpy(bus.name, direction == AAP_PORT_DIRECTION_INPUT ? "Main In" : index == 0 ? "Main Out" : "Side Out");
             if (bus.channel_count == 2) strcpy(bus.layout, AAP_BUS_LAYOUT_STEREO);
             bus.role = AAP_BUS_ROLE_AUX; // the framework normalizes it by index
-            bus.enabled = true;
+            bus.enabled = bus.id != 21 || self.sideOutEnabled;
+            if (bus.id == 21) bus.flags = AAP_BUS_FLAG_OPTIONAL;
             return bus;
+        },
+        [](auto* ext, auto*, uint32_t busId, bool enabled) {
+            auto& self = *static_cast<FakePlugin*>(ext->aapxs_context);
+            ++self.busEnabledCalls;
+            check(busId == 21, "only the optional bus reaches the plugin");
+            if (self.refuseBusEnabled) return false;
+            self.sideOutEnabled = enabled;
+            return true;
         },
         [](auto* ext, auto*, const aap_bus_layout_request_t* request) {
             // only the main input (id 10) can be mono or stereo.
@@ -232,6 +241,8 @@ struct FakePlugin {
             return true;
         }};
     int32_t inputChannels{1};
+    bool sideOutEnabled{true}, refuseBusEnabled{false};
+    int32_t busEnabledCalls{0};
     std::atomic<int32_t> parameterCount{1}, presetCount{40};
     std::atomic<int> countReads{0};
     aap_parameters_extension_t parameters{this,
@@ -1456,6 +1467,14 @@ bool callBusesApply(LocalPluginInstance& instance, aap_bus_layout_request_t requ
     return accepted == 1;
 }
 
+bool callBusesSetEnabled(LocalPluginInstance& instance, uint32_t busId, bool enabled) {
+    aap_bus_enabled_request_t request{busId, enabled ? 1 : 0};
+    callBusesHandler(instance, OPCODE_BUSES_SET_BUS_ENABLED, request, sizeof(request));
+    int32_t accepted;
+    memcpy(&accepted, &request, sizeof(accepted));
+    return accepted == 1;
+}
+
 bool callBusesCommit(LocalPluginInstance& instance, aap_buffer_layout_t layout) {
     callBusesHandler(instance, OPCODE_BUSES_COMMIT_BUFFER_LAYOUT, layout, sizeof(layout));
     int32_t accepted;
@@ -1582,7 +1601,6 @@ void busLayout() {
             aap_bus_layout_request_t request{};
             request.count = 1;
             request.buses[0].id = 10;
-            request.buses[0].enabled = true;
             request.buses[0].channel_count = 2;
             instance.forceState(PLUGIN_INSTANTIATION_STATE_ACTIVE);
             check(!callBusesApply(instance, request), "no layout change while active");
@@ -1610,6 +1628,43 @@ void busLayout() {
             check(computeBufferLayout(client, applied.generation, 256, 4096, newBufferLayout).empty() &&
                   callBusesCommit(instance, newBufferLayout), "buffer layout for the new bus layout");
             check(instance.beginPrepare().empty() && instance.getNumPorts() == 7, "ports follow the new layout");
+
+            auto generation = applied.generation;
+            auto query = [&] {
+                aap_buses_layout_snapshot_t current{};
+                callBusesHandler(instance, OPCODE_BUSES_GET_LAYOUT, current, 0);
+                return current;
+            };
+            auto auxOut = [&] { return client.getBus(AAP_BUS_KIND_AUDIO, AAP_PORT_DIRECTION_OUTPUT, 1); };
+            check(auxOut()->isEnabled() && auxOut()->getChannelCount() == 1 && auxOut()->getLayoutChannelCount() == 1, "enabled bus");
+            instance.forceState(PLUGIN_INSTANTIATION_STATE_ACTIVE);
+            check(!callBusesSetEnabled(instance, 21, false), "no bus change while active");
+            instance.forceState(PLUGIN_INSTANTIATION_STATE_INACTIVE);
+            check(!callBusesSetEnabled(instance, 10, false), "a bus that is not optional cannot be disabled");
+            check(!callBusesSetEnabled(instance, 99, true) && !callBusesSetEnabled(instance, AAP_BUS_ID_MAIN_EVENT_INPUT, false),
+                  "only audio buses of the plugin can change");
+            check(callBusesSetEnabled(instance, 21, true) && callBusesSetEnabled(instance, 10, true), "no change is fine");
+            check(fake.busEnabledCalls == 0 && query().generation == generation &&
+                  instance.getInstanceState() == PLUGIN_INSTANTIATION_STATE_INACTIVE, "the plugin is called only to change the state");
+            fake.refuseBusEnabled = true;
+            check(!callBusesSetEnabled(instance, 21, false) && query().generation == generation, "the plugin refuses");
+            fake.refuseBusEnabled = false;
+            check(callBusesSetEnabled(instance, 21, false) && instance.getInstanceState() == PLUGIN_INSTANTIATION_STATE_UNPREPARED &&
+                  query().generation == generation + 1, "the bus is disabled; the instance has to be prepared again");
+            check(!callBusesCommit(instance, newBufferLayout), "the former buffer layout is stale");
+            auto disabled = query();
+            client.applyLayoutSnapshot(disabled);
+            check(!auxOut()->isEnabled() && auxOut()->getFlags() == AAP_BUS_FLAG_OPTIONAL && client.getNumPorts() == 6 &&
+                  auxOut()->getChannelCount() == 0 && auxOut()->getPortIndex(0) == -1, "a disabled bus has no channel buffers");
+            check(auxOut()->getLayoutChannelCount() == 1 && std::string{auxOut()->getLayout()} == AAP_BUS_LAYOUT_MONO,
+                  "a disabled bus has its layout");
+            check(client.getBus(AAP_BUS_KIND_EVENT, AAP_PORT_DIRECTION_INPUT, 0)->getLayoutChannelCount() == 0, "event bus");
+            aap_buffer_layout_t smaller{};
+            check(computeBufferLayout(client, disabled.generation, 256, 4096, smaller).empty() && callBusesCommit(instance, smaller) &&
+                  instance.beginPrepare().empty() && instance.getNumPorts() == 6, "ports follow the disabled bus");
+            check(callBusesSetEnabled(instance, 21, true), "the bus is enabled again");
+            client.applyLayoutSnapshot(query());
+            check(auxOut()->isEnabled() && auxOut()->getChannelCount() == 1 && client.getNumPorts() == 7, "with the same layout");
         }
     }
 }

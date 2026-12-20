@@ -128,6 +128,10 @@ class AudioPluginInstance internal constructor(
         native.refreshBusLayout()
         state = InstanceState.UNPREPARED
     }
+    fun setBusEnabled(busId: Int, enabled: Boolean) {
+        native.setBusEnabled(busId, enabled)
+        state = InstanceState.UNPREPARED
+    }
     fun applyBusLayout(buses: List<org.androidaudioplugin.BusLayoutRequest>) {
         native.applyBusLayout(buses)
         state = InstanceState.UNPREPARED

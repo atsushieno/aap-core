@@ -334,7 +334,7 @@ void aap::PluginInstance::setupPortsFromBusLayout(const aap_buses_layout_snapsho
                 auto& list = configured_buses[busListIndex(kind, direction)];
                 list.emplace_back(bus.id, kind, direction, list.empty() ? AAP_BUS_ROLE_MAIN : AAP_BUS_ROLE_AUX,
                                   bus.name, kind == AAP_BUS_KIND_AUDIO ? bus.layout : "", portIndices,
-                                  bus.flags, bus.enabled);
+                                  bus.flags, bus.enabled, std::max(0, bus.channel_count));
             }
         }
     }

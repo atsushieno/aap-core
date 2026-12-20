@@ -46,14 +46,17 @@ namespace aap {
         std::vector<int32_t> port_indices{};
         uint32_t flags{0};
         bool enabled{true};
+        int32_t layout_channel_count{0};
 
     public:
         BusInformation(uint32_t busId, aap_bus_kind busKind, aap_port_direction busDirection, aap_bus_role busRole,
                        std::string busName, std::string busLayout, std::vector<int32_t> portIndices,
-                       uint32_t busFlags = 0, bool busEnabled = true)
+                       uint32_t busFlags = 0, bool busEnabled = true, int32_t layoutChannelCount = -1)
                 : id(busId), kind(busKind), direction(busDirection), role(busRole),
                   name(std::move(busName)), layout(std::move(busLayout)), port_indices(std::move(portIndices)),
-                  flags(busFlags), enabled(busEnabled)
+                  flags(busFlags), enabled(busEnabled),
+                  layout_channel_count(busKind != AAP_BUS_KIND_AUDIO ? 0 :
+                                       layoutChannelCount < 0 ? (int32_t) port_indices.size() : layoutChannelCount)
         {
         }
 
@@ -70,6 +73,7 @@ namespace aap {
         bool isEnabled() const { return enabled; }
         // The number of allocated channels; 0 for event buses and disabled buses.
         int32_t getChannelCount() const { return kind == AAP_BUS_KIND_AUDIO ? (int32_t) port_indices.size() : 0; }
+        int32_t getLayoutChannelCount() const { return layout_channel_count; }
         // For an audio bus, the port index of the channel. For an event bus, `channel` must be 0.
         int32_t getPortIndex(int32_t channel = 0) const {
             return 0 <= channel && (size_t) channel < port_indices.size() ? port_indices[(size_t) channel] : -1;
@@ -296,11 +300,13 @@ namespace aap {
 
         class BusesService : public xs::BusesServiceHandler {
             LocalPluginInstance* owner;
+            bool canChangeBuses();
         public:
             explicit BusesService(LocalPluginInstance* owner) : owner(owner) {}
             void getBusLayoutSnapshot(aap_buses_layout_snapshot_t& snapshot) override;
             bool commitBufferLayout(const aap_buffer_layout_t& layout) override;
             bool applyLayout(const aap_bus_layout_request_t& request) override;
+            bool setBusEnabled(uint32_t busId, bool enabled) override;
         };
         BusesService buses_service{this};
         // Its existence tells the plugin that aap_buffer_t has the bus accessors. Notifications go to
@@ -466,6 +472,7 @@ namespace aap {
         // ports and buses are updated, and the instance becomes UNPREPARED: call prepare() again
         // (with new buffers) before activate(). Returns an error, or empty.
         std::string applyBusLayout(const aap_bus_layout_request_t& request);
+        std::string setBusEnabled(uint32_t busId, bool enabled);
 
         // The plugin declares the buses extension in its metadata.
         bool isBusMode() override { return pluginInfo->hasExtension(AAP_BUSES_EXTENSION_URI); }
