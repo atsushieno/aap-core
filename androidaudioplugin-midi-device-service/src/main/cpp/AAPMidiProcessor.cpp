@@ -386,15 +386,21 @@ namespace aap::midi {
             failed_audio_output_count = 0;
 
         if (data->instance_id == instrument_instance_id) {
-            int numPorts = data->getAudioOutPorts()->size();
+            auto& ports = *data->getAudioOutPorts();
+            auto numPorts = (int32_t) ports.size();
             auto instance = client->getInstance(data->plugin_id.c_str(), data->instance_id);
             auto b = instance->getAudioPluginBuffer();
-            for (int p = 0; p < numPorts; p++) {
-                int portIndex = data->getAudioOutPorts()->at(p);
-                auto src = (float*) b->get_buffer(b, portIndex);
-                // We have to interleave separate port outputs to copy...
-                for (int i = 0; i < aap_frame_size; i++)
-                    interleave_buffer[i * numPorts + p] = src[i];
+            // The buffer is interleaved by the device channels, whatever the plugin has: a mono output
+            // goes to all of them, extra plugin channels are dropped, and missing ones are silent.
+            for (int32_t ch = 0; ch < channel_count; ch++) {
+                auto p = numPorts == 1 ? 0 : ch;
+                if (p >= numPorts)
+                    break;
+                auto src = (const float*) b->get_buffer(b, ports[p]);
+                if (!src)
+                    continue;
+                for (int32_t i = 0; i < aap_frame_size; i++)
+                    interleave_buffer[i * channel_count + ch] = src[i];
             }
             failed_audio_output_count = 0;
         } else {
