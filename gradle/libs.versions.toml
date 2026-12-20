@@ -1,8 +1,8 @@
 [versions]
 
-aap-core = "0.12.3"
-aap-lv2 = "0.7.3"
-aap-juce = "0.9.3"
+aap-core = "0.13.0"
+aap-lv2 = "0.8.0"
+aap-juce = "0.10.0"
 aap-ara = "0.1.2"
 
 android-compileSdk = "37"
