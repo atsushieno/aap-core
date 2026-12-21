@@ -86,7 +86,7 @@ typedef struct aap_buses_extension_t {
     RT_UNSAFE bool (*set_bus_enabled) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
                                        uint32_t busId, bool enabled);
     // Optional (may be NULL). Only when the plugin is not active. Returns false and leaves the layout
-    // unchanged if the requested layout is not supported. (Not used by hosts yet.)
+    // unchanged if the requested layout is not supported.
     RT_UNSAFE bool (*apply_layout) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
                                     const aap_bus_layout_request_t* request);
     RT_UNSAFE bool (*is_layout_supported) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
@@ -99,7 +99,7 @@ typedef struct aap_buses_extension_t {
 typedef struct aap_buses_host_extension_t {
     void* aapxs_context;
     // Notifies the host that the bus names (AAP_BUSES_CHANGED_NAMES) or the layout
-    // (AAP_BUSES_CHANGED_LAYOUT) changed. (Not delivered to hosts yet.)
+    // (AAP_BUSES_CHANGED_LAYOUT) changed.
     RT_SAFE void (*notify_buses_changed) (struct aap_buses_host_extension_t* ext, AndroidAudioPluginHost* host, uint32_t flags);
 } aap_buses_host_extension_t;
 
