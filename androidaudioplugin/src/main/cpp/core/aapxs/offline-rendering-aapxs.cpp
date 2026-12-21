@@ -18,11 +18,23 @@ namespace {
         return result;
     }
 
+    bool isRealtimeProcessingRequiredByPlugin(AndroidAudioPlugin* plugin) {
+        auto ext = (aap_offline_rendering_extension_t*) plugin->get_extension(plugin, AAP_OFFLINE_RENDERING_EXTENSION_URI);
+        return ext && ext->is_realtime_processing_required && ext->is_realtime_processing_required(ext, plugin);
+    }
+
     aap_offline_rendering_result_t deserializeResult(AAPXSSerializationContext* ctx) {
         int32_t result = AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE;
         if (ctx && ctx->data && ctx->data_size >= sizeof(result) && ctx->data_capacity >= sizeof(result))
             memcpy(&result, ctx->data, sizeof(result));
         return result == AAP_OFFLINE_RENDERING_RESULT_OK ? AAP_OFFLINE_RENDERING_RESULT_OK : AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE;
+    }
+
+    bool deserializeRealtimeProcessingRequired(AAPXSSerializationContext* ctx) {
+        int32_t required = 0;
+        if (ctx && ctx->data && ctx->data_size >= sizeof(required) && ctx->data_capacity >= sizeof(required))
+            memcpy(&required, ctx->data, sizeof(required));
+        return required != 0;
     }
 }
 
@@ -42,6 +54,14 @@ void aap::xs::AAPXSDefinition_OfflineRendering::aapxs_offline_rendering_process_
                 result = setOfflineModeOnPlugin(aapxsInstance, plugin, mode);
                 memcpy(data->data, &result, sizeof(result));
                 data->data_size = sizeof(result);
+            }
+            break;
+        }
+        case OPCODE_IS_REALTIME_PROCESSING_REQUIRED: {
+            if (data && data->data && data->data_capacity >= sizeof(int32_t)) {
+                int32_t required = isRealtimeProcessingRequiredByPlugin(plugin) ? 1 : 0;
+                memcpy(data->data, &required, sizeof(required));
+                data->data_size = sizeof(required);
             }
             break;
         }
@@ -98,4 +118,8 @@ int32_t aap::xs::OfflineRenderingClientAAPXS::setOfflineModeAsync(aap_offline_re
         else
             callback(Result<aap_offline_rendering_result_t>{deserializeResult(ctx), ""});
     }, sizeof(int32_t));
+}
+
+aap::Result<bool> aap::xs::OfflineRenderingClientAAPXS::isRealtimeProcessingRequired() {
+    return callAndWait<bool>(OPCODE_IS_REALTIME_PROCESSING_REQUIRED, nullptr, 0, deserializeRealtimeProcessingRequired, sizeof(int32_t));
 }

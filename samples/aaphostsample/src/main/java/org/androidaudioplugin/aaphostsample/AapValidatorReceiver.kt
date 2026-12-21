@@ -235,7 +235,7 @@ private class AapValidator(private val context: Context) {
         val pluginId = plugin.pluginId
         if (pluginId.isNullOrBlank())
             return
-        if (!declares(plugin, AudioPluginExtensionsBom.AAP_OFFLINE_RENDERING_EXTENSION_URI_V1)) {
+        if (!declares(plugin, AudioPluginExtensionsBom.AAP_OFFLINE_RENDERING_EXTENSION_URI_V2)) {
             report.skip(pluginId, "AAPVAL-OFFLINE-001", "Offline rendering extension is not declared", "The offline rendering check does not apply.")
             return
         }
@@ -262,6 +262,10 @@ private class AapValidator(private val context: Context) {
             }
             current.prepare(request.frameCount, request.sampleRate, DEFAULT_CONTROL_BYTES_PER_BLOCK)
             assertHealthy(current, "prepare")
+            if (current.isRealtimeProcessingRequired()) {
+                report.skip(pluginId, "AAPVAL-OFFLINE-001", "Plugin requires realtime processing", "The offline rendering check does not apply.")
+                return
+            }
             if (!current.setOfflineMode(true)) {
                 failure("set_offline_mode(OFFLINE) failed after prepare().")
                 return

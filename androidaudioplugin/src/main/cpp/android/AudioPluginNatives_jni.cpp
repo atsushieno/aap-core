@@ -655,6 +655,18 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_setOfflineMode(JN
 	return result.isOk() && result.value == AAP_OFFLINE_RENDERING_RESULT_OK;
 }
 
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_isRealtimeProcessingRequired(JNIEnv *env,
+																							jclass clazz,
+																							jlong nativeClient,
+																							jstring pluginId,
+																							jint instanceId) {
+	auto instance = getClientInstance(env, nativeClient, pluginId, instanceId);
+	auto result = instance->getStandardExtensions().isRealtimeProcessingRequired();
+	return result.isOk() && result.value;
+}
+
 // Tail extension
 
 extern "C"

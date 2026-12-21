@@ -178,6 +178,7 @@ struct FakePlugin {
     bool exposeParameters{false};
     bool exposePresets{false};
     bool exposeOfflineRendering{false};
+    bool realtimeRequired{false};
     int offlineModeCalls{0};
     aap_offline_rendering_mode_t offlineMode{AAP_OFFLINE_RENDERING_MODE_REALTIME};
     aap_offline_rendering_result_t offlineResult{AAP_OFFLINE_RENDERING_RESULT_OK};
@@ -187,6 +188,9 @@ struct FakePlugin {
             ++self.offlineModeCalls;
             if (self.offlineResult == AAP_OFFLINE_RENDERING_RESULT_OK) self.offlineMode = mode;
             return self.offlineResult;
+        },
+        [](aap_offline_rendering_extension_t* ext, AndroidAudioPlugin*) {
+            return static_cast<FakePlugin*>(ext->aapxs_context)->realtimeRequired;
         }};
     bool exposeLatency{false};
     std::atomic<int32_t> latency{256};
@@ -1756,6 +1760,22 @@ void offlineRendering() {
     f.client.setOfflineModeAsync(AAP_OFFLINE_RENDERING_MODE_OFFLINE, [&](auto result) { asyncResult = result.value; });
     check(asyncResult == AAP_OFFLINE_RENDERING_RESULT_OK && fake.offlineMode == AAP_OFFLINE_RENDERING_MODE_OFFLINE, "async request");
 
+    auto realtimeRequired = [&] {
+        auto result = f.client.isRealtimeProcessingRequired();
+        check(result.isOk(), "the realtime requirement query succeeds");
+        return result.value;
+    };
+    check(!realtimeRequired() && !proxy->is_realtime_processing_required(proxy, instance.getPlugin()), "realtime processing is not required");
+    fake.realtimeRequired = true;
+    check(realtimeRequired() && proxy->is_realtime_processing_required(proxy, instance.getPlugin()), "realtime processing is required");
+    check(xs::ServiceStandardExtensions{instance.getPlugin()}.isRealtimeProcessingRequired().value, "the service side reports the requirement");
+    instance.forceState(PLUGIN_INSTANTIATION_STATE_ACTIVE);
+    check(realtimeRequired(), "the requirement can be queried while active");
+    instance.forceState(PLUGIN_INSTANTIATION_STATE_INACTIVE);
+    auto queryFunction = std::exchange(fake.offlineRendering.is_realtime_processing_required, nullptr);
+    check(!realtimeRequired(), "plugin without the function");
+    fake.offlineRendering.is_realtime_processing_required = queryFunction;
+
     fake.offlineResult = AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE;
     check(setMode(AAP_OFFLINE_RENDERING_MODE_REALTIME) == AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE &&
           fake.offlineMode == AAP_OFFLINE_RENDERING_MODE_OFFLINE, "plugin refusal reaches the host");
@@ -1776,6 +1796,7 @@ void offlineRendering() {
     check(setMode(AAP_OFFLINE_RENDERING_MODE_REALTIME) == AAP_OFFLINE_RENDERING_RESULT_OK && fake.offlineModeCalls == calls + 1, "accepted when inactive");
     fake.exposeOfflineRendering = false;
     check(setMode(AAP_OFFLINE_RENDERING_MODE_OFFLINE) == AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE, "plugin without the extension");
+    check(!realtimeRequired(), "no requirement without the extension");
     fake.exposeOfflineRendering = true;
 
     // A failed or malformed exchange is never reported as success.
@@ -1784,11 +1805,13 @@ void offlineRendering() {
         request->callback(request->callback_user_data, nullptr); return true;
     };
     check(setMode(AAP_OFFLINE_RENDERING_MODE_OFFLINE) == AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE, "short reply");
+    check(!realtimeRequired(), "short reply is not a requirement");
     f.send = [](auto* request) {
         request->error_callback(request->callback_user_data, nullptr, "dead"); return true;
     };
     check(!f.client.setOfflineMode(AAP_OFFLINE_RENDERING_MODE_OFFLINE).isOk(), "transport error is reported");
     check(proxy->set_offline_mode(proxy, instance.getPlugin(), AAP_OFFLINE_RENDERING_MODE_OFFLINE) == AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE, "C proxy maps a transport error to failure");
+    check(!f.client.isRealtimeProcessingRequired().isOk() && !proxy->is_realtime_processing_required(proxy, instance.getPlugin()), "transport error in the requirement query");
 }
 
 // Blocks run on another thread here, to see whether they wait for the control work this thread holds.

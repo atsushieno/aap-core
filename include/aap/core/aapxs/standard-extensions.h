@@ -70,6 +70,7 @@ namespace aap::xs {
 
         // Offline rendering
         virtual Result<aap_offline_rendering_result_t> setOfflineMode(aap_offline_rendering_mode_t mode) = 0;
+        virtual Result<bool> isRealtimeProcessingRequired() = 0;
 
         // Tail
         virtual Result<double> getTailLength() = 0;
@@ -222,6 +223,11 @@ namespace aap::xs {
             if (!offline_rendering) return { AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE, "offline rendering extension unavailable"};
             return offline_rendering->setOfflineMode(mode);
         }
+        Result<bool> isRealtimeProcessingRequired() override {
+            if (aap::RealtimeScope::isActive()) return {false, "RT caller"};
+            if (!offline_rendering) return {false, "offline rendering extension unavailable"};
+            return offline_rendering->isRealtimeProcessingRequired();
+        }
 
         // Tail
         Result<double> getTailLength() override {
@@ -360,6 +366,11 @@ namespace aap::xs {
             if (!offline_rendering) return { AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE, "offline rendering extension unavailable"};
             auto result = offline_rendering->set_offline_mode(offline_rendering, plugin, mode);
             return { result, result == AAP_OFFLINE_RENDERING_RESULT_OK ? "" : "Plugin failed to set offline rendering mode"};
+        }
+        Result<bool> isRealtimeProcessingRequired() override {
+            if (aap::RealtimeScope::isActive()) return {false, "RT caller"};
+            if (!offline_rendering || !offline_rendering->is_realtime_processing_required) return {false, "offline rendering extension unavailable"};
+            return {offline_rendering->is_realtime_processing_required(offline_rendering, plugin), ""};
         }
 
         // Tail

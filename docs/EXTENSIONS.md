@@ -44,7 +44,7 @@ A plugin declares the extensions it implements under `<extensions>`, one `<exten
 | `0.12.1` | `0.12.0` plus buses |
 | `0.12.2` | `0.12.1` plus offline-rendering, tail and latency |
 | `0.12.3` | `0.12.2` plus logging |
-| `0.13.0` | `0.12.3` with buses v2 instead of v1 |
+| `0.13.0` | `0.12.3` with buses v2 and offline-rendering v2 instead of v1 |
 
 A BOM never changes once defined; a new set gets a new BOM.
 

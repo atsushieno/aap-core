@@ -10,6 +10,7 @@
 
 // Request: int32_t aap_offline_rendering_mode_t. Reply: int32_t aap_offline_rendering_result_t.
 const int32_t OPCODE_SET_OFFLINE_MODE = 1;
+const int32_t OPCODE_IS_REALTIME_PROCESSING_REQUIRED = 2;
 
 // There is no host extension.
 
@@ -22,7 +23,11 @@ namespace aap::xs {
             auto result = ((OfflineRenderingClientAAPXS*) ext->aapxs_context)->setOfflineMode(mode);
             return result.isOk() ? result.value : AAP_OFFLINE_RENDERING_RESULT_GENERIC_FAILURE;
         }
-        aap_offline_rendering_extension_t as_plugin_extension{this, staticSetOfflineMode};
+        static bool staticIsRealtimeProcessingRequired(aap_offline_rendering_extension_t* ext, AndroidAudioPlugin*) {
+            auto result = ((OfflineRenderingClientAAPXS*) ext->aapxs_context)->isRealtimeProcessingRequired();
+            return result.isOk() && result.value;
+        }
+        aap_offline_rendering_extension_t as_plugin_extension{this, staticSetOfflineMode, staticIsRealtimeProcessingRequired};
 
     public:
         OfflineRenderingClientAAPXS(AAPXSInitiatorInstance* initiatorInstance, AAPXSSerializationContext* serialization)
@@ -33,6 +38,7 @@ namespace aap::xs {
         Result<aap_offline_rendering_result_t> setOfflineMode(aap_offline_rendering_mode_t mode);
         // Asynchronous. Returns the request id; the callback fires exactly once on reply/timeout/death.
         int32_t setOfflineModeAsync(aap_offline_rendering_mode_t mode, std::function<void(Result<aap_offline_rendering_result_t>)> callback);
+        Result<bool> isRealtimeProcessingRequired();
 
         aap_offline_rendering_extension_t* asPluginExtension() { return &as_plugin_extension; }
     };

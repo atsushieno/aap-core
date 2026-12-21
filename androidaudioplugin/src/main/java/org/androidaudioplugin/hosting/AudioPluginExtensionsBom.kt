@@ -11,6 +11,7 @@ object AudioPluginExtensionsBom {
     const val AAP_BUSES_EXTENSION_URI_V1 = "urn://androidaudioplugin.org/extensions/buses/v1"
     const val AAP_BUSES_EXTENSION_URI_V2 = "urn://androidaudioplugin.org/extensions/buses/v2"
     const val AAP_OFFLINE_RENDERING_EXTENSION_URI_V1 = "urn://androidaudioplugin.org/extensions/offline-rendering/v1"
+    const val AAP_OFFLINE_RENDERING_EXTENSION_URI_V2 = "urn://androidaudioplugin.org/extensions/offline-rendering/v2"
     const val AAP_TAIL_EXTENSION_URI_V1 = "urn://androidaudioplugin.org/extensions/tail/v1"
     const val AAP_LATENCY_EXTENSION_URI_V1 = "urn://androidaudioplugin.org/extensions/latency/v1"
     const val AAP_LOGGING_EXTENSION_URI_V1 = "urn://androidaudioplugin.org/extensions/logging/v1"
@@ -26,7 +27,8 @@ object AudioPluginExtensionsBom {
     private val BOM_0_12_1 = BOM_0_12_0 + AAP_BUSES_EXTENSION_URI_V1
     private val BOM_0_12_2 = BOM_0_12_1 + AAP_OFFLINE_RENDERING_EXTENSION_URI_V1 + AAP_TAIL_EXTENSION_URI_V1 + AAP_LATENCY_EXTENSION_URI_V1
     private val BOM_0_12_3 = BOM_0_12_2 + AAP_LOGGING_EXTENSION_URI_V1
-    private val BOM_0_13_0 = BOM_0_12_3 - AAP_BUSES_EXTENSION_URI_V1 + AAP_BUSES_EXTENSION_URI_V2
+    private val BOM_0_13_0 = BOM_0_12_3 - AAP_BUSES_EXTENSION_URI_V1 + AAP_BUSES_EXTENSION_URI_V2 -
+        AAP_OFFLINE_RENDERING_EXTENSION_URI_V1 + AAP_OFFLINE_RENDERING_EXTENSION_URI_V2
 
     private val boms = mapOf(
         "0.12.0" to BOM_0_12_0,

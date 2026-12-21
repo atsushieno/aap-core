@@ -4,12 +4,13 @@
 
 #include "../android-audio-plugin.h"
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#define AAP_OFFLINE_RENDERING_EXTENSION_URI "urn://androidaudioplugin.org/extensions/offline-rendering/v1"
+#define AAP_OFFLINE_RENDERING_EXTENSION_URI "urn://androidaudioplugin.org/extensions/offline-rendering/v2"
 
 // Hosts tell plugins whether process() runs against the realtime clock, or faster/slower than that
 // (bouncing, freezing). In offline mode a plugin should favor quality and completeness over
@@ -40,6 +41,9 @@ typedef struct aap_offline_rendering_extension_t {
             struct aap_offline_rendering_extension_t* ext,
             AndroidAudioPlugin* plugin,
             enum aap_offline_rendering_mode_t mode);
+    RT_UNSAFE bool (*is_realtime_processing_required) (
+            struct aap_offline_rendering_extension_t* ext,
+            AndroidAudioPlugin* plugin);
 } aap_offline_rendering_extension_t;
 
 #ifdef __cplusplus

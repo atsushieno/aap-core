@@ -117,6 +117,9 @@ class NativeRemotePluginInstance(val pluginId: String,
     fun setOfflineMode(offline: Boolean) = runCatchingRemoteException(false) {
         setOfflineMode(client, pluginId, instanceId, offline)
     }
+    fun isRealtimeProcessingRequired() = runCatchingRemoteException(false) {
+        isRealtimeProcessingRequired(client, pluginId, instanceId)
+    }
     // tail
     // Only for a plugin that declares the tail extension. Returns 0 on failure.
     // Do not call it on an audio thread; cache it until the plugin notifies a change.
@@ -354,6 +357,8 @@ class NativeRemotePluginInstance(val pluginId: String,
         // presets
         @JvmStatic
         external fun setOfflineMode(nativeClient: Long, pluginId: String, instanceId: Int, offline: Boolean) : Boolean
+        @JvmStatic
+        external fun isRealtimeProcessingRequired(nativeClient: Long, pluginId: String, instanceId: Int) : Boolean
         @JvmStatic
         external fun getTailLengthInSeconds(nativeClient: Long, pluginId: String, instanceId: Int) : Double
         @JvmStatic
