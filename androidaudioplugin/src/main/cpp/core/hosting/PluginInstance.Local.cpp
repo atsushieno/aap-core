@@ -177,6 +177,14 @@ bool aap::LocalPluginInstance::BusesService::applyLayout(const aap_bus_layout_re
     return true;
 }
 
+bool aap::LocalPluginInstance::BusesService::isLayoutSupported(const aap_bus_layout_request_t& request) {
+    if (!canChangeBuses() || request.count < 0 || request.count > AAP_MAX_BUSES)
+        return false;
+    auto plugin = owner->plugin;
+    auto ext = (aap_buses_extension_t*) plugin->get_extension(plugin, AAP_BUSES_EXTENSION_URI);
+    return ext && ext->apply_layout && ext->is_layout_supported && ext->is_layout_supported(ext, plugin, &request);
+}
+
 std::string aap::LocalPluginInstance::beginPrepare() {
     if (instantiation_state == PLUGIN_INSTANTIATION_STATE_INACTIVE) {
         if (!usesBufferPool())

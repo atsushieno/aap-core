@@ -64,6 +64,19 @@ void aap::xs::AAPXSDefinition_Buses::aapxs_buses_process_incoming_plugin_aapxs_r
             }
             break;
         }
+        case OPCODE_BUSES_IS_LAYOUT_SUPPORTED: {
+            int32_t supported = 0;
+            if (data && data->data && data->data_capacity >= sizeof(aap_bus_layout_request_t)) {
+                aap_bus_layout_request_t layoutRequest{};
+                memcpy(&layoutRequest, data->data, sizeof(layoutRequest));
+                supported = handler->isLayoutSupported(layoutRequest) ? 1 : 0;
+            }
+            if (data && data->data && data->data_capacity >= sizeof(supported)) {
+                memcpy(data->data, &supported, sizeof(supported));
+                data->data_size = sizeof(supported);
+            }
+            break;
+        }
         default:
             if (data)
                 data->data_size = 0;
@@ -189,4 +202,18 @@ aap::Result<bool> aap::xs::BusesClientAAPXS::setBusEnabled(uint32_t busId, bool 
     if (result.value != 1)
         return {false, enabled ? "the bus could not be enabled" : "the bus could not be disabled"};
     return {true, ""};
+}
+
+aap::Result<bool> aap::xs::BusesClientAAPXS::isLayoutSupported(const aap_bus_layout_request_t& request) {
+    if (aap::RealtimeScope::isActive()) return {false, "RT caller"};
+    auto result = callAndWait<int32_t>(OPCODE_BUSES_IS_LAYOUT_SUPPORTED, &request, sizeof(request),
+        [](AAPXSSerializationContext* ctx) {
+            int32_t supported = 0;
+            if (ctx && ctx->data && ctx->data_size >= sizeof(supported) && ctx->data_capacity >= sizeof(supported))
+                memcpy(&supported, ctx->data, sizeof(supported));
+            return supported;
+        }, sizeof(int32_t));
+    if (!result.isOk())
+        return {false, result.error};
+    return {result.value == 1, ""};
 }

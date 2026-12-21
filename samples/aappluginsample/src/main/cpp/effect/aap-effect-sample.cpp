@@ -315,18 +315,25 @@ aap_bus_info_t sample_plugin_get_bus(aap_buses_extension_t* ext, AndroidAudioPlu
     return bus;
 }
 
-bool sample_plugin_apply_layout(aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
-                                const aap_bus_layout_request_t* request) {
-    auto ctx = (SamplePluginSpecific*) plugin->plugin_specific;
-    int32_t numIns = ctx->numInputChannels, numOuts = ctx->numOutputChannels;
+bool sample_plugin_is_layout_supported(aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+                                       const aap_bus_layout_request_t* request) {
     for (int32_t i = 0; i < request->count; i++) {
         auto& bus = request->buses[i];
         if (bus.id > 1 || bus.channel_count < 1 || bus.channel_count > 2)
             return false;
-        (bus.id == 0 ? numIns : numOuts) = bus.channel_count;
     }
-    ctx->numInputChannels = numIns;
-    ctx->numOutputChannels = numOuts;
+    return true;
+}
+
+bool sample_plugin_apply_layout(aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+                                const aap_bus_layout_request_t* request) {
+    if (!sample_plugin_is_layout_supported(ext, plugin, request))
+        return false;
+    auto ctx = (SamplePluginSpecific*) plugin->plugin_specific;
+    for (int32_t i = 0; i < request->count; i++) {
+        auto& bus = request->buses[i];
+        (bus.id == 0 ? ctx->numInputChannels : ctx->numOutputChannels) = bus.channel_count;
+    }
     return true;
 }
 
@@ -334,7 +341,8 @@ aap_buses_extension_t buses_extension{nullptr,
                                       sample_plugin_get_bus_count,
                                       sample_plugin_get_bus,
                                       nullptr,
-                                      sample_plugin_apply_layout};
+                                      sample_plugin_apply_layout,
+                                      sample_plugin_is_layout_supported};
 
 void* sample_plugin_get_extension(AndroidAudioPlugin *, const char* uri) {
     if (!strcmp(uri, AAP_PARAMETERS_EXTENSION_URI))

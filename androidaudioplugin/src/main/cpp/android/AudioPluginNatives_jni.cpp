@@ -1058,18 +1058,7 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_getPort(JNIEnv *e
 	return aap::AAPJniFacade::getInstance()->getPluginInstancePort(getClientInstance(env, nativeClient, pluginId, instanceId), index);
 }
 
-extern "C"
-JNIEXPORT jstring JNICALL
-Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_applyBusLayout(JNIEnv *env, jclass,
-                                                                              jlong nativeClient,
-                                                                              jstring pluginId,
-                                                                              jint instanceId,
-                                                                              jintArray ids,
-                                                                              jintArray channelCounts,
-                                                                              jobjectArray layouts) {
-    auto instance = dynamic_cast<aap::RemotePluginInstance*>(getClientInstance(env, nativeClient, pluginId, instanceId));
-    if (!instance)
-        return env->NewStringUTF("instance not found");
+static aap_bus_layout_request_t toBusLayoutRequest(JNIEnv *env, jintArray ids, jintArray channelCounts, jobjectArray layouts) {
     aap_bus_layout_request_t request{};
     request.count = std::min((int32_t) env->GetArrayLength(ids), (int32_t) AAP_MAX_BUSES);
     for (jint i = 0; i < request.count; i++) {
@@ -1086,8 +1075,37 @@ Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_applyBusLayout(JN
             env->ReleaseStringUTFChars(layout, chars);
         }
     }
+    return request;
+}
+
+extern "C"
+JNIEXPORT jstring JNICALL
+Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_applyBusLayout(JNIEnv *env, jclass,
+                                                                              jlong nativeClient,
+                                                                              jstring pluginId,
+                                                                              jint instanceId,
+                                                                              jintArray ids,
+                                                                              jintArray channelCounts,
+                                                                              jobjectArray layouts) {
+    auto instance = dynamic_cast<aap::RemotePluginInstance*>(getClientInstance(env, nativeClient, pluginId, instanceId));
+    if (!instance)
+        return env->NewStringUTF("instance not found");
+    auto request = toBusLayoutRequest(env, ids, channelCounts, layouts);
     auto error = instance->applyBusLayout(request);
     return error.empty() ? nullptr : env->NewStringUTF(error.c_str());
+}
+
+extern "C"
+JNIEXPORT jboolean JNICALL
+Java_org_androidaudioplugin_hosting_NativeRemotePluginInstance_isBusLayoutSupported(JNIEnv *env, jclass,
+                                                                                    jlong nativeClient,
+                                                                                    jstring pluginId,
+                                                                                    jint instanceId,
+                                                                                    jintArray ids,
+                                                                                    jintArray channelCounts,
+                                                                                    jobjectArray layouts) {
+    auto instance = dynamic_cast<aap::RemotePluginInstance*>(getClientInstance(env, nativeClient, pluginId, instanceId));
+    return instance && instance->isBusLayoutSupported(toBusLayoutRequest(env, ids, channelCounts, layouts)).value;
 }
 
 extern "C"

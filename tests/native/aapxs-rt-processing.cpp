@@ -243,7 +243,13 @@ struct FakePlugin {
                 return false;
             self.inputChannels = request->buses[0].channel_count;
             return true;
+        },
+        [](auto* ext, auto*, const aap_bus_layout_request_t* request) {
+            ++static_cast<FakePlugin*>(ext->aapxs_context)->layoutQueries;
+            return request->count == 1 && request->buses[0].id == 10 &&
+                   request->buses[0].channel_count >= 1 && request->buses[0].channel_count <= 2;
         }};
+    int32_t layoutQueries{0};
     int32_t inputChannels{1};
     bool sideOutEnabled{true}, refuseBusEnabled{false};
     int32_t busEnabledCalls{0};
@@ -1471,6 +1477,13 @@ bool callBusesApply(LocalPluginInstance& instance, aap_bus_layout_request_t requ
     return accepted == 1;
 }
 
+bool callBusesIsSupported(LocalPluginInstance& instance, aap_bus_layout_request_t request) {
+    callBusesHandler(instance, OPCODE_BUSES_IS_LAYOUT_SUPPORTED, request, sizeof(request));
+    int32_t supported;
+    memcpy(&supported, &request, sizeof(supported));
+    return supported == 1;
+}
+
 bool callBusesSetEnabled(LocalPluginInstance& instance, uint32_t busId, bool enabled) {
     aap_bus_enabled_request_t request{busId, enabled ? 1 : 0};
     callBusesHandler(instance, OPCODE_BUSES_SET_BUS_ENABLED, request, sizeof(request));
@@ -1602,16 +1615,34 @@ void busLayout() {
                   "prepare again with a pool");
 
             // Host-requested layout: rejected while active, or if the plugin does not accept it.
+            decltype(fake.buses.is_layout_supported) isLayoutSupported{nullptr};
+            decltype(fake.buses.apply_layout) applyLayout{nullptr};
             aap_bus_layout_request_t request{};
             request.count = 1;
             request.buses[0].id = 10;
             request.buses[0].channel_count = 2;
             instance.forceState(PLUGIN_INSTANTIATION_STATE_ACTIVE);
             check(!callBusesApply(instance, request), "no layout change while active");
+            check(!callBusesIsSupported(instance, request) && fake.layoutQueries == 0, "no layout query while active");
             instance.forceState(PLUGIN_INSTANTIATION_STATE_INACTIVE);
             auto unsupported = request;
             unsupported.buses[0].channel_count = 3;
             check(!callBusesApply(instance, unsupported), "the plugin rejects a layout");
+            check(!callBusesIsSupported(instance, unsupported) && callBusesIsSupported(instance, request) && fake.layoutQueries == 2,
+                  "the plugin answers a layout query");
+            aap_buses_layout_snapshot_t queried{};
+            callBusesHandler(instance, OPCODE_BUSES_GET_LAYOUT, queried, 0);
+            check(queried.generation == layout.generation && fake.inputChannels == 1 &&
+                  instance.getInstanceState() == PLUGIN_INSTANTIATION_STATE_INACTIVE, "a layout query changes nothing");
+            auto tooMany = request;
+            tooMany.count = AAP_MAX_BUSES + 1;
+            check(!callBusesIsSupported(instance, tooMany) && fake.layoutQueries == 2, "an invalid query does not reach the plugin");
+            std::swap(fake.buses.is_layout_supported, isLayoutSupported);
+            check(!callBusesIsSupported(instance, request), "a plugin without the query supports no layout");
+            std::swap(fake.buses.is_layout_supported, isLayoutSupported);
+            std::swap(fake.buses.apply_layout, applyLayout);
+            check(!callBusesIsSupported(instance, request) && fake.layoutQueries == 2, "a plugin that cannot apply supports no layout");
+            std::swap(fake.buses.apply_layout, applyLayout);
             check(callBusesApply(instance, request) && instance.getInstanceState() == PLUGIN_INSTANTIATION_STATE_UNPREPARED,
                   "the plugin accepts a layout; the instance has to be prepared again");
             check(!callBusesCommit(instance, bufferLayout), "a buffer layout for the former bus layout is stale");
@@ -1708,6 +1739,30 @@ void busesLayoutClient() {
         request->callback(request->callback_user_data, nullptr); return true;
     };
     check(!f.client.getLayout().isOk(), "invalid bus count is an error");
+
+    aap_bus_layout_request_t query{};
+    query.count = 1;
+    query.buses[0].id = 10;
+    query.buses[0].channel_count = 2;
+    int32_t reply = 1;
+    size_t replySize = sizeof(reply);
+    f.send = [&](auto* request) {
+        check(request->opcode == OPCODE_BUSES_IS_LAYOUT_SUPPORTED &&
+              !memcmp(request->serialization->data, &query, sizeof(query)), "layout query request");
+        memcpy(request->serialization->data, &reply, sizeof(reply));
+        request->serialization->data_size = replySize;
+        request->callback(request->callback_user_data, nullptr); return true;
+    };
+    auto supported = f.client.isLayoutSupported(query);
+    check(supported.isOk() && supported.value, "supported layout");
+    reply = 0;
+    supported = f.client.isLayoutSupported(query);
+    check(supported.isOk() && !supported.value, "an unsupported layout is not an error");
+    replySize = 0;
+    supported = f.client.isLayoutSupported(query);
+    check(supported.isOk() && !supported.value, "an older service supports no layout query");
+    f.send = [](auto*) { return false; };
+    check(!f.client.isLayoutSupported(query).isOk(), "a failed layout query is an error");
 }
 
 // Connects the actual typed client and C proxy to the actual service-side handler on one buffer.

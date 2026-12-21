@@ -89,6 +89,8 @@ typedef struct aap_buses_extension_t {
     // unchanged if the requested layout is not supported. (Not used by hosts yet.)
     RT_UNSAFE bool (*apply_layout) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
                                     const aap_bus_layout_request_t* request);
+    RT_UNSAFE bool (*is_layout_supported) (struct aap_buses_extension_t* ext, AndroidAudioPlugin* plugin,
+                                           const aap_bus_layout_request_t* request);
 } aap_buses_extension_t;
 
 #define AAP_BUSES_CHANGED_NAMES 1

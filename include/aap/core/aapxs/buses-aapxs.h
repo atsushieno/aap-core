@@ -24,6 +24,7 @@ const int32_t OPCODE_BUSES_COMMIT_BUFFER_LAYOUT = 2;
 // The bus layout generation changes; the host re-reads the layout and prepares again.
 const int32_t OPCODE_BUSES_APPLY_LAYOUT = 3;
 const int32_t OPCODE_BUSES_SET_BUS_ENABLED = 4;
+const int32_t OPCODE_BUSES_IS_LAYOUT_SUPPORTED = 5;
 
 // host extension opcodes: payload-free notifications, coalesced (see notify_buses_changed()).
 const int32_t OPCODE_NOTIFY_BUS_NAMES_CHANGED = -1;
@@ -79,6 +80,7 @@ namespace aap::xs {
         // Returns false if the plugin rejects it (or cannot change its layout at all).
         virtual bool applyLayout(const aap_bus_layout_request_t& request) = 0;
         virtual bool setBusEnabled(uint32_t busId, bool enabled) = 0;
+        virtual bool isLayoutSupported(const aap_bus_layout_request_t& request) = 0;
     };
 
     class BusesClientAAPXS : public TypedAAPXS {
@@ -91,6 +93,7 @@ namespace aap::xs {
         Result<bool> commitBufferLayout(const aap_buffer_layout_t& layout);
         Result<bool> applyLayout(const aap_bus_layout_request_t& request);
         Result<bool> setBusEnabled(uint32_t busId, bool enabled);
+        Result<bool> isLayoutSupported(const aap_bus_layout_request_t& request);
     };
 
     class BusesServiceAAPXS : public TypedAAPXS {

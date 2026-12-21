@@ -136,6 +136,7 @@ class AudioPluginInstance internal constructor(
         native.applyBusLayout(buses)
         state = InstanceState.UNPREPARED
     }
+    fun isBusLayoutSupported(buses: List<org.androidaudioplugin.BusLayoutRequest>) = native.isBusLayoutSupported(buses)
     fun getPortBuffer(portIndex: Int, buffer: ByteBuffer, size: Int) = native.getPortBuffer(portIndex, buffer, size)
     fun setPortBuffer(portIndex: Int, buffer: ByteBuffer, size: Int) = native.setPortBuffer(portIndex, buffer, size)
     fun getMidiMappingPolicy() = native.getMidiMappingPolicy()

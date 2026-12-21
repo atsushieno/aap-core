@@ -226,6 +226,13 @@ class NativeRemotePluginInstance(val pluginId: String,
         state = InstanceState.UNPREPARED
     }
 
+    fun isBusLayoutSupported(buses: List<BusLayoutRequest>): Boolean = runCatchingRemoteException(false) {
+        isBusLayoutSupported(client, pluginId, instanceId,
+            buses.map { it.id }.toIntArray(),
+            buses.map { it.channelCount }.toIntArray(),
+            buses.map { it.layout }.toTypedArray())
+    }
+
     // Invoked on a native worker thread with `AAP_BUSES_CHANGED_*` flags when the plugin changed its buses.
     fun setBusesChangedListener(listener: java.util.function.IntConsumer?) =
         setBusesChangedListener(client, pluginId, instanceId, listener)
@@ -320,6 +327,10 @@ class NativeRemotePluginInstance(val pluginId: String,
         @JvmStatic
         external fun applyBusLayout(nativeClient: Long, pluginId: String, instanceId: Int, ids: IntArray,
                                     channelCounts: IntArray, layouts: Array<String>) : String?
+
+        @JvmStatic
+        external fun isBusLayoutSupported(nativeClient: Long, pluginId: String, instanceId: Int, ids: IntArray,
+                                          channelCounts: IntArray, layouts: Array<String>) : Boolean
 
         @JvmStatic
         external fun setBusEnabled(nativeClient: Long, pluginId: String, instanceId: Int, busId: Int, enabled: Boolean) : String?

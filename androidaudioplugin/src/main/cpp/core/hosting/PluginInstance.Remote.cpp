@@ -98,6 +98,18 @@ std::string aap::RemotePluginInstance::setBusEnabled(uint32_t busId, bool enable
     return reloadBusLayout(buses);
 }
 
+aap::Result<bool> aap::RemotePluginInstance::isBusLayoutSupported(const aap_bus_layout_request_t& request) {
+    if (!isBusMode() || bus_layout_generation == 0)
+        return {false, "the plugin does not provide its bus layout"};
+    if (instantiation_state != PLUGIN_INSTANTIATION_STATE_UNPREPARED &&
+        instantiation_state != PLUGIN_INSTANTIATION_STATE_INACTIVE)
+        return {false, "the bus layout can be queried only when the instance is not active"};
+    auto buses = standards ? standards->getBuses() : nullptr;
+    if (!buses)
+        return {false, "buses extension unavailable"};
+    return buses->isLayoutSupported(request);
+}
+
 std::string aap::RemotePluginInstance::refreshBusLayout() {
     if (!isBusMode() || bus_layout_generation == 0)
         return "the plugin does not provide its bus layout";

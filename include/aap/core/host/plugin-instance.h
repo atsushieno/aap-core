@@ -307,6 +307,7 @@ namespace aap {
             bool commitBufferLayout(const aap_buffer_layout_t& layout) override;
             bool applyLayout(const aap_bus_layout_request_t& request) override;
             bool setBusEnabled(uint32_t busId, bool enabled) override;
+            bool isLayoutSupported(const aap_bus_layout_request_t& request) override;
         };
         BusesService buses_service{this};
         // Its existence tells the plugin that aap_buffer_t has the bus accessors. Notifications go to
@@ -473,6 +474,7 @@ namespace aap {
         // (with new buffers) before activate(). Returns an error, or empty.
         std::string applyBusLayout(const aap_bus_layout_request_t& request);
         std::string setBusEnabled(uint32_t busId, bool enabled);
+        Result<bool> isBusLayoutSupported(const aap_bus_layout_request_t& request);
 
         // The plugin declares the buses extension in its metadata.
         bool isBusMode() override { return pluginInfo->hasExtension(AAP_BUSES_EXTENSION_URI); }
