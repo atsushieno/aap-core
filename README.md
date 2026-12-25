@@ -1,5 +1,5 @@
 
-# AAP: Audio Plugins For Android
+# AAP: AOSP Audio Plugins
 
 ![](https://github.com/atsushieno/aap-core/workflows/build%20dist/badge.svg)
 
@@ -10,15 +10,17 @@
 
 ## What is AAP?
 
-Android lacks commonly used audio plugin format. On Windows and other desktops, VSTs are popular. On Mac and iOS (including iPadOS) there is AudioUnit. On Linux LV2 is used, as well as VST2 (or compatibility) and VST3.
+AOSP platforms, including Android, lacks commonly used audio plugin format. On Windows and other desktops, VSTs are popular. On Mac and iOS (including iPadOS) there is AudioUnit. On Linux LV2 is used, as well as VST2 (or compatibility) and VST3.
 
-There is no such thing for Android. Audio Plugins For Android (AAP) is to fill this gap.
+There is no such thing for AOSP platforms. AOSP Audio Plugins (AAP) is to fill this gap.
 
-AAP aims to provide an inclusive standard for audio plugin, adopted to Android applications ecosystem. The license is permissive (MIT). It is designed to be usable like other specific audio plugin formats like [VST3](https://github.com/steinbergmedia/vst3sdk), [LV2](https://lv2plug.in/), [CLAP](https://github.com/free-audio/clap), and so on, as long as their features are supported in AAP. Note that those desktop formats are not designed to work on Android - AAP is more like [AudioUnit v3 on iOS](https://developer.apple.com/documentation/audiotoolbox/audio_unit_v3_plug-ins).
+(For convenience, we mostly use the term "Android" to represent AOSP platforms here.)
+
+AAP aims to provide an inclusive standard for audio plugin, adopted to Android applications ecosystem. The license is permissive (MIT). It is designed to be usable like other specific audio plugin formats like [VST3](https://github.com/steinbergmedia/vst3sdk), [LV2](https://lv2plug.in/), [CLAP](https://github.com/free-audio/clap), and so on, as long as their features are supported in AAP. Note that those desktop formats are not designed to work on AOSP platforms - AAP is more like [AudioUnit v3 on iOS](https://developer.apple.com/documentation/audiotoolbox/audio_unit_v3_plug-ins).
 
 AAP is designed as a generic plugin format so that multi-format audio plugin SDKs can support it. We have [JUCE](http://juce.com/) integration support. ported some LV2 plugins, including [DPF](https://github.com/DISTRHO/DPF)-based plugins, and probably more in the future.
 
-We have [aap-lv2](https://github.com/atsushieno/aap-lv2) and [aap-juce](https://github.com/atsushieno/aap-juce/) repositories that achieve these objectives to some extent. We have [many plugins](https://github.com/atsushieno/aap-core/wiki/List-of-AAP-plugins-and-hosts) (as long as they work reasonably on Android).
+We have [aap-lv2](https://github.com/atsushieno/aap-lv2) and [aap-juce](https://github.com/atsushieno/aap-juce/) repositories that achieve these objectives to some extent. We have [many plugins](https://github.com/atsushieno/aap-core/wiki/List-of-AAP-plugins-and-hosts) (as long as they work reasonably on AOSP platforms).
 
 AAP makes it possible for musicians to use the plugins they use on desktop, across platforms wherever the plugins support desktop and Android (as ports). Note that sharing the state data is not doable unless they save the data in the same binary format (which usually doesn't happen).
 
@@ -36,9 +38,9 @@ Note that they are not trusted application for your Android system. You can alwa
 
 ## AAP features, characteristics, unique points
 
-**Android is supported, and it is the first citizen** : no other audio plugin frameworks achieve that (except for the [AudioRoute SDK](https://github.com/AudioRoute/AudioRoute-SDK) in theory). Hosts and plugins are distributed as different apps and therefore live in different process spaces.
+**Android is supported, and it is the first citizen** : no other audio plugin formats achieve that (except for the [AudioRoute SDK](https://github.com/AudioRoute/AudioRoute-SDK) which existed until around 2021). Hosts and plugins are distributed as different apps and therefore live in different process spaces.
 
-**Out-process model, between host activities and plugin services** : AAP is designed to work for Android platform, which has strict separation on each application process space. Namely, hosts cannot load arbitrary shared libraries from plugins that reside in other applications. Thus AAP DAWs (plugin hosts) and AAPs (plugins) have to communicate through IPC mechanism. AAP uses Binder IPC through NdkBinder API which was introduced at Android 10. Also, the framework makes full use of Android shared memory (ashmem) throughout the audio/MIDI buffer processing.
+**Out-process model, between host activities and plugin services** : AAP is designed to work for AOSP platform, which has strict separation on each application process space. Namely, hosts cannot load arbitrary shared libraries from plugins that reside in other applications. Thus AAP DAWs (plugin hosts) and AAPs (plugins) have to communicate through IPC mechanism. AAP uses Binder IPC through NdkBinder API which was introduced at Android 10. Also, the framework makes full use of Android shared memory (ashmem) throughout the audio/MIDI buffer processing.
 
 ![AAP process model](docs/images/aap-process-model.png)
 
@@ -119,7 +121,7 @@ Or whoever avoids GitHub, use Discord community ^, or reach @atsushieno at Bsky,
 
 ## Licenses
 
-Audio Plugins For Android is released under the MIT License.
+AOSP Audio Plugins sources are released under the MIT License. Binary artifacts most likely contain Apache 2.0-licensed materials.
 
 In `androidaudioplugin-midi-device-service` module, there are some sources copied from [jalv](https://gitlab.com/drobilla/jalv) project, namely those files under `zix` directory, and they are distributed under the ISC license.
 
