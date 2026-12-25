@@ -16,7 +16,8 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         tools:targetApi="31">
-        <activity android:name="org.androidaudioplugin.ui.compose.app.GenericPluginHostActivity" android:launchMode="singleTask" android:exported="true">
+        <activity android:name="org.androidaudioplugin.ui.compose.app.GenericPluginHostActivity" android:launchMode="singleTask" android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|colorMode">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 

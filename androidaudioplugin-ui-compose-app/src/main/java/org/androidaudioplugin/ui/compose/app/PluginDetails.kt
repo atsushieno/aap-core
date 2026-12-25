@@ -221,8 +221,8 @@ fun PluginDetailsInstantiated(scope: PluginDetailsScope) {
                 val initialViewportHeight = surfaceContentHeight.coerceAtMost(surfaceHeight)
                 var currentViewportWidthPx by remember(uiScope) { mutableStateOf(with(density) { initialViewportWidth.roundToPx() }) }
                 var currentViewportHeightPx by remember(uiScope) { mutableStateOf(with(density) { initialViewportHeight.roundToPx() }) }
-                val surfaceViewportWidth = with(density) { currentViewportWidthPx.toDp() }
-                val surfaceViewportHeight = with(density) { currentViewportHeightPx.toDp() }
+                val surfaceViewportWidth = with(density) { currentViewportWidthPx.toDp() }.coerceAtMost(surfaceWidth)
+                val surfaceViewportHeight = with(density) { currentViewportHeightPx.toDp() }.coerceAtMost(surfaceHeight)
 
                 DisposableEffect(uiScope) {
                     val listener: (Int, Int) -> Unit = { w, h ->

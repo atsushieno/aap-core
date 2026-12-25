@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -74,6 +75,12 @@ fun PluginSurfaceControlUI(pluginInfo: PluginInformation,
     val effectiveScrollX = scrollX.coerceIn(0, maxScrollX)
     val effectiveScrollY = scrollY.coerceIn(0, maxScrollY)
     val scrollbarThickness = 12.dp
+    val windowSize = LocalWindowInfo.current.containerSize
+
+    LaunchedEffect(windowSize) {
+        offsetX = offsetX.coerceIn(0f, (windowSize.width - viewportWidthPx).coerceAtLeast(0).toFloat())
+        offsetY = offsetY.coerceIn(0f, (windowSize.height - viewportHeightPx).coerceAtLeast(0).toFloat())
+    }
 
     LaunchedEffect(viewportWidthPx, viewportHeightPx, effectiveScrollX, effectiveScrollY) {
         onViewportChanged(
@@ -325,6 +332,12 @@ fun PluginWebUI(packageName: String, pluginId: String, native: NativeRemotePlugi
     var offsetX by remember { mutableStateOf(0f) }
     var offsetY by remember { mutableStateOf(0f) }
     var webView by remember { mutableStateOf<WebView?>(null) }
+    val windowSize = LocalWindowInfo.current.containerSize
+
+    LaunchedEffect(windowSize) {
+        offsetX = 0f
+        offsetY = 0f
+    }
 
     LaunchedEffect(native, webView) {
         val currentWebView = webView ?: return@LaunchedEffect
