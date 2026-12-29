@@ -4,6 +4,7 @@ aap-core = "0.13.0"
 aap-lv2 = "0.8.0"
 aap-juce = "0.10.0"
 aap-ara = "0.1.2"
+soundpack = "0.2.0"
 
 android-compileSdk = "37"
 android-minSdk = "29"
@@ -48,6 +49,10 @@ aap-js-controller = { module = "org.androidaudioplugin:androidaudioplugin-js-con
 
 aap-lv2 = { module = "org.androidaudioplugin:androidaudioplugin-lv2", version.ref = "aap-lv2" }
 aap-ara = { module = "org.androidaudioplugin:androidaudioplugin-ara", version.ref = "aap-ara" }
+
+soundpack-common = { module = "org.androidaudioplugin.soundpack:soundpack-common", version.ref = "soundpack" }
+soundpack-ui-compose = { module = "org.androidaudioplugin.soundpack:soundpack-ui-compose", version.ref = "soundpack" }
+soundpack-testkit = { module = "org.androidaudioplugin.soundpack:soundpack-testkit", version.ref = "soundpack" }
 
 accompanist-drawablepainter = { module = "com.google.accompanist:accompanist-drawablepainter", version.ref = "accompanist-drawablepainter" }
 accompanist-permissions = { module = "com.google.accompanist:accompanist-permissions", version.ref = "accompanist-permissions" }
